@@ -343,30 +343,37 @@ async function enviarWhatsappBaja({ telefono, nombreSocio, claseTxt }) {
   const lang = process.env.WHATSAPP_TEMPLATE_LANG || 'es_AR';
   const version = process.env.WHATSAPP_API_VERSION || 'v21.0';
 
-  const resp = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      to,
-      type: 'template',
-      template: {
-        name: templateName,
-        language: { code: lang },
-        components: [
-          {
-            type: 'body',
-            parameters: [
-              { type: 'text', text: paramSafe(nombreSocio) },
-              { type: 'text', text: paramSafe(claseTxt) }
-            ]
-          }
-        ]
-      }
-    })
-  });
+  const sendTo = async (recipient) => {
+    const r = await fetch(`https://graph.facebook.com/${version}/${phoneNumberId}/messages`, {
+      method: 'POST',
+      headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messaging_product: 'whatsapp',
+        to: recipient,
+        type: 'template',
+        template: {
+          name: templateName,
+          language: { code: lang },
+          components: [
+            {
+              type: 'body',
+              parameters: [
+                { type: 'text', text: paramSafe(nombreSocio) },
+                { type: 'text', text: paramSafe(claseTxt) }
+              ]
+            }
+          ]
+        }
+      })
+    });
+    const j = await r.json().catch(() => ({}));
+    return { resp: r, data: j };
+  };
 
-  const data = await resp.json().catch(() => ({}));
+  let { resp, data } = await sendTo(to);
+  if (!resp.ok && data?.error?.code === 131030 && to.startsWith('549')) {
+    ({ resp, data } = await sendTo(to.replace(/^549/, '54')));
+  }
   if (!resp.ok) {
     console.error('>> [notify-baja] Error de WhatsApp:', JSON.stringify(data));
     return { ok: false, reason: 'whatsapp_error', detail: data };
@@ -520,7 +527,7 @@ app.post('/api/notify-baja', async (req, res) => {
 });
 
 // Envía el correo mensual a un socio vía Resend
-async function enviarEmailInicioMes({ email, nombreSocio, asunto, mensaje }) {
+async function enviarEmailInicioMes({ email, nombreSocio, asunto, mensaje, cuerpo }) {
   const cleanEmail = String(email || '').trim().toLowerCase();
   const esInvitado = cleanEmail.startsWith('invitado-') && cleanEmail.endsWith('@kaha.com');
   const emailValido = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(cleanEmail);
@@ -531,6 +538,7 @@ async function enviarEmailInicioMes({ email, nombreSocio, asunto, mensaje }) {
 
   const from = process.env.RESEND_FROM || 'KAHA GYM <onboarding@resend.dev>';
   const subject = asunto || '💚 ¡Comenzamos un nuevo mes en KAHA!';
+  const contenido = (mensaje || cuerpo || '').trim();
 
   const html = `<!doctype html><html><body style="margin:0;background:#062319;font-family:Inter,Arial,sans-serif;color:#f4f4f5;">
     <div style="max-width:540px;margin:0 auto;padding:24px;">
@@ -540,7 +548,7 @@ async function enviarEmailInicioMes({ email, nombreSocio, asunto, mensaje }) {
       </div>
       <div style="background:#064e3b;border:1px solid #059669;border-top:none;border-radius:0 0 24px 24px;padding:28px;">
         <div style="color:#ecfdf5;font-size:14px;line-height:1.7;white-space:pre-line;">
-${mensaje}
+${contenido}
         </div>
         <div style="margin-top:28px;padding-top:20px;border-top:1px solid rgba(52,211,153,0.2);text-align:center;">
           <p style="margin:0;color:#6ee7b7;font-size:12px;">Equipo KAHA GYM — Entrená con nosotros</p>
@@ -566,7 +574,12 @@ ${mensaje}
 // Endpoint para envío masivo de email de inicio de mes
 app.post('/api/send-monthly-email', async (req, res) => {
   try {
-    const { asunto, mensaje, destinatarios = [] } = req.body || {};
+    const { asunto, mensaje, cuerpo, destinatarios = [] } = req.body || {};
+    const contenidoMensaje = (mensaje || cuerpo || '').trim();
+
+    if (!contenidoMensaje) {
+      return res.status(400).json({ ok: false, error: 'Falta el cuerpo o mensaje del correo' });
+    }
 
     let targets = destinatarios;
     if ((!targets || targets.length === 0) && supabase) {
@@ -577,20 +590,77 @@ app.post('/api/send-monthly-email', async (req, res) => {
       targets = (clients || []).map(c => ({ email: c.email, nombre: `${c.nombre} ${c.apellido}`.trim() }));
     }
 
+    // Filtrar emails válidos y no invitados
+    targets = (targets || []).filter(t => {
+      const clean = String(t.email || '').trim().toLowerCase();
+      const esInvitado = clean.startsWith('invitado-') && clean.endsWith('@kaha.com');
+      return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(clean) && !esInvitado;
+    });
+
+    if (targets.length === 0) {
+      return res.status(400).json({ ok: false, error: 'No se encontraron destinatarios con email válido' });
+    }
+
+    const apiKey = process.env.RESEND_API_KEY;
+    const from = process.env.RESEND_FROM || 'KAHA GYM <onboarding@resend.dev>';
+    const subject = asunto || '💚 ¡Comenzamos un nuevo mes en KAHA!';
+
     console.log(`>> [send-monthly-email] Iniciando envío de correos a ${targets.length} socios...`);
+
+    if (!apiKey) {
+      console.log(`>> [send-monthly-email] [DEV-SIMULACIÓN] Mensaje mensual simulado a ${targets.length} socios.`);
+      return res.status(200).json({ ok: true, enviados: targets.length, errores: 0, total: targets.length, simulated: true });
+    }
+
+    const htmlBody = `<!doctype html><html><body style="margin:0;background:#062319;font-family:Inter,Arial,sans-serif;color:#f4f4f5;">
+    <div style="max-width:540px;margin:0 auto;padding:24px;">
+      <div style="background:#043d2f;border:1px solid #059669;border-radius:24px 24px 0 0;padding:32px 28px 24px;text-align:center;">
+        <div style="display:inline-block;background:#10b981;color:#043d2f;font-size:11px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;padding:4px 12px;border-radius:9999px;margin-bottom:12px;font-family:monospace;">KAHA GYM</div>
+        <h1 style="color:#ffffff;margin:0;font-size:22px;font-weight:900;letter-spacing:-0.03em;">¡Nuevo Mes de Entrenamiento! 💚</h1>
+      </div>
+      <div style="background:#064e3b;border:1px solid #059669;border-top:none;border-radius:0 0 24px 24px;padding:28px;">
+        <div style="color:#ecfdf5;font-size:14px;line-height:1.7;white-space:pre-line;">
+${contenidoMensaje}
+        </div>
+        <div style="margin-top:28px;padding-top:20px;border-top:1px solid rgba(52,211,153,0.2);text-align:center;">
+          <p style="margin:0;color:#6ee7b7;font-size:12px;">Equipo KAHA GYM — Entrená con nosotros</p>
+        </div>
+      </div>
+    </div>
+  </body></html>`;
+
+    // Utilizar Resend Batch API para evitar rate-limits de 2 req/s
+    const batchPayload = targets.map(t => ({
+      from,
+      to: [String(t.email).trim().toLowerCase()],
+      subject,
+      html: htmlBody
+    }));
 
     let enviados = 0;
     let errores = 0;
-    for (const target of targets) {
-      if (!target.email) continue;
-      const resMail = await enviarEmailInicioMes({
-        email: target.email,
-        nombreSocio: target.nombre || 'Socio',
-        asunto,
-        mensaje
-      });
-      if (resMail.ok) enviados++;
-      else errores++;
+    const chunkSize = 100;
+
+    for (let i = 0; i < batchPayload.length; i += chunkSize) {
+      const chunk = batchPayload.slice(i, i + chunkSize);
+      try {
+        const resp = await fetch('https://api.resend.com/emails/batch', {
+          method: 'POST',
+          headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify(chunk)
+        });
+
+        if (resp.ok) {
+          enviados += chunk.length;
+        } else {
+          const errData = await resp.json().catch(() => ({}));
+          console.error('>> [send-monthly-email] Error de Resend Batch:', errData);
+          errores += chunk.length;
+        }
+      } catch (chunkErr) {
+        console.error('>> [send-monthly-email] Error de conexión Resend:', chunkErr);
+        errores += chunk.length;
+      }
     }
 
     console.log(`>> [send-monthly-email] Envío finalizado: ${enviados} enviados, ${errores} errores.`);

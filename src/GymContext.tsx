@@ -88,7 +88,7 @@ interface GymContextType {
   agregarListaEsperaReserva: (clienteId: string, turnoId: string, fecha: string) => { success: boolean; message: string };
   removerListaEsperaReserva: (clienteId: string, turnoId: string, fecha: string) => { success: boolean; message: string };
   reordenarEsperaTurno: (turnoId: string, fecha: string, nuevoOrdenClienteIds: string[]) => void;
-  procesarPromocionListaEspera: (turnoId: string, fecha: string, currentClientes?: Cliente[], excludeClienteId?: string) => Cliente[];
+  procesarPromocionListaEspera: (turnoId: string, fecha: string, currentClientes?: Cliente[], excludeClienteId?: string, currentWaitlist?: WaitlistReserva[]) => Cliente[];
   sincronizarEsperaTurno: (turnoId: string, fecha: string) => Promise<void>;
   promoverDeListaEspera: (clienteId: string, turnoId: string, fecha: string) => Promise<{ success: boolean; message: string }>;
 
@@ -4181,7 +4181,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (turno) {
           const ocupacion = calcularOcupacion(turno, fecha, clientes, recuperos).total;
           if (ocupacion < turno.cupo_maximo) {
-            procesarPromocionListaEspera(turnoId, fecha);
+            procesarPromocionListaEspera(turnoId, fecha, undefined, undefined, updatedWl);
           }
         }
 
@@ -4287,14 +4287,15 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         turnoId: string,
         fecha: string,
         currentClientes?: Cliente[],
-        excludeClienteId?: string
+        excludeClienteId?: string,
+        currentWaitlist?: WaitlistReserva[]
       ): Cliente[] => {
         const turno = turnos.find(t => t.id === turnoId || t.db_uuid === turnoId);
         const baseClientes = currentClientes || clientes;
         if (!turno) return baseClientes;
 
         let updatedList = [...baseClientes];
-        let esperaLocal = [...waitlistReservas];
+        let esperaLocal = currentWaitlist ? [...currentWaitlist] : [...waitlistReservas];
         if (excludeClienteId) {
           esperaLocal = esperaLocal.filter(w => !(w.cliente_id === excludeClienteId && w.turno_id === turnoId && w.fecha === fecha));
         }

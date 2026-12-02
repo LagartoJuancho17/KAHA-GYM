@@ -247,6 +247,7 @@ export const EmailInicioMesModal: React.FC<EmailInicioMesModalProps> = ({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             asunto,
+            mensaje,
             cuerpo: mensaje,
             titulo: PLANTILLAS_MAILS[modo].nombre,
             destinatarios: destinatarios.map(d => ({

@@ -46,7 +46,8 @@ export function obtenerMesPausa(
 
 /**
  * Verifica si un socio está pausado para una fecha específica (o mes específico).
- * Durante todo el mes de la pausa, se considera ausente/de baja de la Turnera operativa.
+ * Durante la pausa, se considera ausente/de baja de la Turnera operativa a partir
+ * de su mes de pausa y en meses subsiguientes hasta que retome explícitamente.
  */
 export function estaPausadoEnFecha(
   cliente: Pick<Cliente, 'exencion_cobro' | 'nota_plan_personalizado' | 'ultimo_mes_pagado' | 'creado_at'> | undefined | null,
@@ -55,8 +56,12 @@ export function estaPausadoEnFecha(
   if (!estaPausado(cliente) || !fecha) return false;
   const mesFecha = fecha.slice(0, 7);
   const mesPausa = obtenerMesPausa(cliente);
-  // Está pausado si la fecha corresponde al mes de su pausa
-  return mesFecha === mesPausa;
+  // Si está marcado como SUSPENDIDO pero no tiene mes explícito, está pausado
+  if (!mesPausa) return true;
+  // Mientras permanezca con exención SUSPENDIDO, se considera ausente en la Turnera
+  // desde su mes de inicio de pausa hacia adelante (evita que el día 1 del mes siguiente
+  // vuelva a ocupar cupos sin haber pagado ni retomado).
+  return mesFecha >= mesPausa;
 }
 
 /**

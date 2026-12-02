@@ -68,9 +68,14 @@ test('estaPausadoEnFecha: durante todo el mes de la pausa figura pausado, no en 
   assert.equal(estaPausadoEnFecha(cPausadoSeptiembre, '2026-09-15'), true);
   assert.equal(estaPausadoEnFecha(cPausadoSeptiembre, '2026-09-30'), true);
 
-  // En Octubre 2026 o Agosto 2026: no está en ese mes de pausa
-  assert.equal(estaPausadoEnFecha(cPausadoSeptiembre, '2026-10-01'), false);
+  // En fechas posteriores al inicio de pausa: sigue pausado mientras conserve SUSPENDIDO
+  assert.equal(estaPausadoEnFecha(cPausadoSeptiembre, '2026-10-01'), true);
+  // En fechas anteriores al inicio de pausa: no estaba pausado
   assert.equal(estaPausadoEnFecha(cPausadoSeptiembre, '2026-08-31'), false);
+
+  // Al retomar (exencion_cobro pasa a NINGUNA), ya no está pausado
+  const cRetomado: Cliente = { ...cPausadoSeptiembre, exencion_cobro: 'NINGUNA' };
+  assert.equal(estaPausadoEnFecha(cRetomado, '2026-10-01'), false);
 });
 
 test('Turnera vs Matriz: socio pausado libera cupo en Turnera pero conserva su lugar en la Matriz', () => {

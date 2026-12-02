@@ -1,5 +1,5 @@
 // src/components/Turnos/TurnosGrid.tsx
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useGym } from '../../GymContext';
 import { Cliente } from '../../types';
 import { 
@@ -29,7 +29,8 @@ export const TurnosGrid: React.FC = () => {
     agregarRecupero, actualizarEstadoRecupero, checkInFlexible, 
     crearReservaIndividual, registrarVacaciones,
     suspenderClaseFija, programarRecuperoPendiente,
-    profesores, novedadesProfesores
+    profesores, novedadesProfesores,
+    procesarPromocionListaEspera
   } = useGym();
 
   const [showPrioritariosModal, setShowPrioritariosModal] = useState(false);
@@ -227,6 +228,42 @@ export const TurnosGrid: React.FC = () => {
       suplente: suplenteObj?.nombre || null
     };
   };
+
+  // Barrido automático de lista de espera en la grilla semanal:
+  // Si en la grilla visible hay turnos con cupo disponible y alumnos en lista de espera,
+  // promover automáticamente sin requerir que el administrador entre turno por turno.
+  const autoPromoteGridRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (subTab !== 'TIEMPO_REAL') return;
+
+    for (const dia of DIAS) {
+      const fechaStr = weekDates[dia];
+      if (!fechaStr) continue;
+
+      for (const hora of HORAS) {
+        const noSeDicta =
+          (hora === '15:00' && dia !== 'MARTES' && dia !== 'JUEVES' && dia !== 'VIERNES') ||
+          (hora === '11:30' && dia !== 'LUNES' && dia !== 'MIERCOLES' && dia !== 'VIERNES') ||
+          (hora === '12:00' && dia === 'MIERCOLES');
+        if (noSeDicta) continue;
+
+        const statusFeriado = estadoTurnoFeriado(fechaStr, hora, feriados);
+        if (statusFeriado.esFeriado && statusFeriado.cerrado) continue;
+
+        const idTurno = `${dia}-${hora}`;
+        const rt = getCellRealtimeData(idTurno, fechaStr);
+        if (rt.turno && rt.cupo > 0 && rt.total < rt.cupo && rt.waitlist.length > 0) {
+          const candidateIds = rt.waitlist.map(w => w.cliente_id).join(',');
+          const signature = `${idTurno}_${fechaStr}_${candidateIds}_${rt.total}`;
+          if (!autoPromoteGridRef.current.has(signature)) {
+            autoPromoteGridRef.current.add(signature);
+            procesarPromocionListaEspera(idTurno, fechaStr);
+          }
+        }
+      }
+    }
+  }, [subTab, weekDates, turnos, clientes, recuperos, waitlistReservas, sociosPrioritarios, feriados, procesarPromocionListaEspera]);
 
   return (
     <div className="space-y-6 p-3 sm:p-6 max-w-7xl mx-auto overflow-x-hidden" id="turnos-schedulers-tab-panel">
