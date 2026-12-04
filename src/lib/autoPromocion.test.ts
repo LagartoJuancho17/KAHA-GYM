@@ -190,7 +190,7 @@ test('NO auto-promueve en turnos cerrados por feriado', () => {
       id: 'navidad',
       fecha: '2026-12-25',
       nombre: 'Navidad',
-      tipo: 'NACIONAL',
+      tipo: 'INAMOVIBLE',
       activo: true,
       cerrado: true,
       creado_at: '2026-01-01T00:00:00Z'
