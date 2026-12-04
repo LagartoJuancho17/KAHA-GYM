@@ -11,6 +11,7 @@
 // Antes esto era FIFO puro (sort por creado_at) en GymContext.
 
 import { WaitlistReserva } from '../types';
+import { estaPausadoEnFecha } from './pausa';
 
 /** Clave estable para marcar a un socio como prioritario en un turno. */
 export function clavePrioridad(clienteId: string, turnoId: string): string {
@@ -80,6 +81,21 @@ export interface ClienteOpcionesEspera {
   turnos_fijos?: string[];
   reservas_individuales?: Array<{ turno_id: string; fecha: string }>;
   clases_suspendidas?: Array<{ turno_id: string; fecha: string }>;
+  exencion_cobro?: 'NINGUNA' | 'BECADO' | 'PERDONADO' | 'POSTERGADO' | 'SUSPENDIDO';
+  nota_plan_personalizado?: string;
+  ultimo_mes_pagado?: string;
+  creado_at?: string;
+  reposo?: any;
+}
+
+function clienteNoElegibleEnFecha(cl: ClienteOpcionesEspera, turnoId: string, fecha: string): boolean {
+  if (cl.activo === false) return true;
+  if (cl.reposo != null) return true;
+  if (estaPausadoEnFecha(cl as any, fecha)) return true;
+  if (cl.turnos_fijos?.includes(turnoId)) return true;
+  if ((cl.reservas_individuales || []).some(r => r.turno_id === turnoId && r.fecha === fecha)) return true;
+  if ((cl.clases_suspendidas || []).some(s => s.turno_id === turnoId && s.fecha === fecha)) return true;
+  return false;
 }
 
 export interface TurnoOpcionesEspera {
@@ -103,12 +119,7 @@ export function esperaDelTurno(
     if (w.turno_id !== turnoId || w.fecha !== fecha) return false;
     if (opciones?.clientes) {
       const cl = opciones.clientes.find(c => c.id === w.cliente_id);
-      if (cl) {
-        if (cl.activo === false) return false;
-        if (cl.turnos_fijos?.includes(turnoId)) return false;
-        if ((cl.reservas_individuales || []).some(r => r.turno_id === turnoId && r.fecha === fecha)) return false;
-        if ((cl.clases_suspendidas || []).some(s => s.turno_id === turnoId && s.fecha === fecha)) return false;
-      }
+      if (cl && clienteNoElegibleEnFecha(cl, turnoId, fecha)) return false;
     }
     return true;
   })];
@@ -126,15 +137,7 @@ export function esperaDelTurno(
       // Si tenemos información de clientes, validar que califique para estar en espera hoy
       if (opciones?.clientes) {
         const cl = opciones.clientes.find(c => c.id === cid);
-        if (cl) {
-          if (cl.activo === false) continue;
-          // Ya es fijo asignado de este turno
-          if (cl.turnos_fijos?.includes(turnoId)) continue;
-          // Ya tiene reserva confirmada en este turno y fecha
-          if ((cl.reservas_individuales || []).some(r => r.turno_id === turnoId && r.fecha === fecha)) continue;
-          // Tiene su clase suspendida ese día
-          if ((cl.clases_suspendidas || []).some(s => s.turno_id === turnoId && s.fecha === fecha)) continue;
-        }
+        if (cl && clienteNoElegibleEnFecha(cl, turnoId, fecha)) continue;
       }
 
       const existingIndex = delTurno.findIndex(w => w.cliente_id === cid);
@@ -169,15 +172,7 @@ export function esperaDelTurno(
         // Si tenemos información de clientes, validar que califique para estar en espera hoy
         if (opciones?.clientes) {
           const cl = opciones.clientes.find(c => c.id === cid);
-          if (cl) {
-            if (cl.activo === false) continue;
-            // Ya es fijo asignado de este turno
-            if (cl.turnos_fijos?.includes(turnoId)) continue;
-            // Ya tiene reserva confirmada en este turno y fecha
-            if ((cl.reservas_individuales || []).some(r => r.turno_id === turnoId && r.fecha === fecha)) continue;
-            // Tiene su clase suspendida ese día
-            if ((cl.clases_suspendidas || []).some(s => s.turno_id === turnoId && s.fecha === fecha)) continue;
-          }
+          if (cl && clienteNoElegibleEnFecha(cl, turnoId, fecha)) continue;
         }
 
         // Sintetizar entrada de espera garantizada para esta fecha

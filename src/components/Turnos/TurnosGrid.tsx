@@ -30,7 +30,7 @@ export const TurnosGrid: React.FC = () => {
     crearReservaIndividual, registrarVacaciones,
     suspenderClaseFija, programarRecuperoPendiente,
     profesores, novedadesProfesores,
-    procesarPromocionListaEspera
+    procesarPromocionLote
   } = useGym();
 
   const [showPrioritariosModal, setShowPrioritariosModal] = useState(false);
@@ -229,13 +229,15 @@ export const TurnosGrid: React.FC = () => {
     };
   };
 
-  // Barrido automático de lista de espera en la grilla semanal:
-  // Si en la grilla visible hay turnos con cupo disponible y alumnos en lista de espera,
-  // promover automáticamente sin requerir que el administrador entre turno por turno.
+  // Barrido automático ATÓMICO de lista de espera en la grilla semanal:
+  // Recolecta todos los turnos visibles con cupo libre y alumnos esperando y los
+  // resuelve en UNA SOLA llamada por lote (sin pisar estado entre turnos).
   const autoPromoteGridRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     if (subTab !== 'TIEMPO_REAL') return;
+
+    const slotsConVacante: Array<{ turnoId: string; fecha: string }> = [];
 
     for (const dia of DIAS) {
       const fechaStr = weekDates[dia];
@@ -258,12 +260,16 @@ export const TurnosGrid: React.FC = () => {
           const signature = `${idTurno}_${fechaStr}_${candidateIds}_${rt.total}`;
           if (!autoPromoteGridRef.current.has(signature)) {
             autoPromoteGridRef.current.add(signature);
-            procesarPromocionListaEspera(idTurno, fechaStr);
+            slotsConVacante.push({ turnoId: idTurno, fecha: fechaStr });
           }
         }
       }
     }
-  }, [subTab, weekDates, turnos, clientes, recuperos, waitlistReservas, sociosPrioritarios, feriados, procesarPromocionListaEspera]);
+
+    if (slotsConVacante.length > 0) {
+      procesarPromocionLote(slotsConVacante);
+    }
+  }, [subTab, weekDates, turnos, clientes, recuperos, waitlistReservas, sociosPrioritarios, feriados, procesarPromocionLote]);
 
   return (
     <div className="space-y-6 p-3 sm:p-6 max-w-7xl mx-auto overflow-x-hidden" id="turnos-schedulers-tab-panel">

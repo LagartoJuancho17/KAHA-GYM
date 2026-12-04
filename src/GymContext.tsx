@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Cliente, Plan, HistorialPrecioPlan, Turno, Pago, PagoEnRevision,
   RecuperoTurno, AuditLog, RolUsuario, TipoCliente, EstadoCliente, MedioPago, Novedad,
@@ -18,7 +18,8 @@ import { clavePrioridad, esperaDelTurno, proximoEnEntrar, ordenarEsperaSemanal }
 import { hoyArgentina, fechasFuturasDelTurno } from './lib/fechas';
 import { iniciarReposo } from './lib/reposo';
 import { calcularDeudaYEstadoCliente, calcularDiferenciaPlan, precioPlanSocio } from './lib/calculoDeuda';
-import { generarNotaPausa, removerNotaPausa } from './lib/pausa';
+import { generarNotaPausa, removerNotaPausa, estaPausadoEnFecha } from './lib/pausa';
+import { construirSlotsConEsperaActiva, promoverLoteListaEspera, SlotPromocion } from './lib/autoPromocion';
 import { generarFeriadosNacionales, generarNovedadDeFeriado } from './lib/feriados';
 import {
   DEFAULT_EJERCICIOS_PR,
@@ -89,6 +90,7 @@ interface GymContextType {
   removerListaEsperaReserva: (clienteId: string, turnoId: string, fecha: string) => { success: boolean; message: string };
   reordenarEsperaTurno: (turnoId: string, fecha: string, nuevoOrdenClienteIds: string[]) => void;
   procesarPromocionListaEspera: (turnoId: string, fecha: string, currentClientes?: Cliente[], excludeClienteId?: string, currentWaitlist?: WaitlistReserva[]) => Cliente[];
+  procesarPromocionLote: (slots: SlotPromocion[], opciones?: { currentClientes?: Cliente[]; currentTurnos?: Turno[]; currentRecuperos?: RecuperoTurno[]; currentWaitlist?: WaitlistReserva[]; skipClientesStateUpdate?: boolean }) => Cliente[];
   sincronizarEsperaTurno: (turnoId: string, fecha: string) => Promise<void>;
   promoverDeListaEspera: (clienteId: string, turnoId: string, fecha: string) => Promise<{ success: boolean; message: string }>;
 
@@ -502,6 +504,22 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return [];
     }
   });
+  const latestStateRef = useRef({
+    clientes,
+    turnos,
+    recuperos,
+    waitlistReservas,
+    sociosPrioritarios,
+    feriados
+  });
+  latestStateRef.current = {
+    clientes,
+    turnos,
+    recuperos,
+    waitlistReservas,
+    sociosPrioritarios,
+    feriados
+  };
   const [googleUser, setGoogleUser] = useState<{ email: string; name: string; picture?: string; role: RolUsuario } | null>(() => {
     const local = localStorage.getItem('gym_google_user');
     return local ? JSON.parse(local) : null;
@@ -658,6 +676,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       // 7.b Fetch Feriados desde Supabase
+      let feriadosCargados: Feriado[] = feriados;
       try {
         const { data: feriadosDb, error: feriadosErr } = await supabase.from('feriados').select('*').order('fecha', { ascending: true });
         if (!feriadosErr && feriadosDb && feriadosDb.length > 0) {
@@ -676,6 +695,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 : f
             )
             .sort((a: Feriado, b: Feriado) => a.fecha.localeCompare(b.fecha));
+          feriadosCargados = normalizados;
           setFeriados(normalizados);
           localStorage.setItem('gym_feriados', JSON.stringify(normalizados));
         } else if (!feriadosErr && feriadosDb && feriadosDb.length === 0) {
@@ -686,6 +706,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             creado_at: new Date().toISOString()
           }));
           await supabase.from('feriados').insert(seed);
+          feriadosCargados = seed;
           setFeriados(seed);
           localStorage.setItem('gym_feriados', JSON.stringify(seed));
         }
@@ -946,11 +967,12 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const localId = uuidToLocal.get(p.turno_id);
         if (!localId) return;
         const cl = clientList.find(c => c.id === p.cliente_id && c.activo);
-        if (!cl) return;
+        if (!cl || cl.reposo != null) return;
         if (cl.turnos_fijos.includes(localId)) return; // Ya es fijo asignado
 
         const fechasFuturas = fechasFuturasDelTurno(localId, hoyStr, 6);
         fechasFuturas.forEach(f => {
+          if (estaPausadoEnFecha(cl, f)) return;
           const yaTieneEspera = esperaFecha.some(w => w.cliente_id === p.cliente_id && w.turno_id === localId && w.fecha === f);
           const yaTieneReserva = (cl.reservas_individuales || []).some(r => r.turno_id === localId && r.fecha === f);
           const tieneSuspension = (cl.clases_suspendidas || []).some(s => s.turno_id === localId && s.fecha === f);
@@ -973,8 +995,42 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       });
 
-      if (filasPrioritariasFaltantes.length > 0 && supabase) {
-        const aInsertar = filasPrioritariasFaltantes.map(f => ({
+      // Barrido atómico de auto-promoción al cargar datos frescos desde Supabase:
+      // Si algún turno de las próximas 4 semanas tiene vacante (por pausa, baja,
+      // cambio de mes o semana nueva) y hay socios esperando, se promueven en una
+      // sola pasada acumulativa sin depender de que alguien abra ese día o semana.
+      const slotsInicio = construirSlotsConEsperaActiva({
+        turnos: shiftList,
+        waitlistReservas: esperaFecha,
+        sociosPrioritarios: prioritarios,
+        desdeStr: hoyStr,
+        semanas: 4
+      });
+      const resPromoInicio = promoverLoteListaEspera({
+        slots: slotsInicio,
+        clientes: clientList,
+        turnos: shiftList,
+        recuperos: mappedRecs,
+        waitlistReservas: esperaFecha,
+        sociosPrioritarios: prioritarios,
+        feriados: feriadosCargados
+      });
+
+      const clientesFinalInicio = resPromoInicio.promovidos.length > 0 ? resPromoInicio.clientes : clientList;
+      const esperaFinalInicio = (resPromoInicio.promovidos.length > 0 || resPromoInicio.entradasAEliminar.length > 0)
+        ? resPromoInicio.waitlistReservas
+        : esperaFecha;
+
+      const promovidosKeysInicio = new Set(
+        resPromoInicio.promovidos.map(p => `${p.clienteId}__${p.turnoId}__${p.fecha}`)
+      );
+
+      const filasPrioritariasSinPromover = filasPrioritariasFaltantes.filter(
+        f => !promovidosKeysInicio.has(`${f.cliente_id}__${f.turno_local}__${f.fecha}`)
+      );
+
+      if (filasPrioritariasSinPromover.length > 0 && supabase) {
+        const aInsertar = filasPrioritariasSinPromover.map(f => ({
           cliente_id: f.cliente_id,
           turno_id: f.turno_uuid,
           fecha: f.fecha
@@ -987,8 +1043,68 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
       }
 
-      setWaitlistReservas(esperaFecha);
-      localStorage.setItem('gym_waitlist_reservas', JSON.stringify(esperaFecha));
+      if (resPromoInicio.promovidos.length > 0) {
+        setClientes(clientesFinalInicio);
+        localStorage.setItem('gym_clientes', JSON.stringify(clientesFinalInicio));
+
+        if (supabase) {
+          for (const cid of resPromoInicio.clientesModificadosIds) {
+            const promovido = clientesFinalInicio.find(c => c.id === cid);
+            if (promovido) {
+              supabase.from('clientes')
+                .update({ reservas_individuales: promovido.reservas_individuales || [] })
+                .eq('id', cid)
+                .then(({ error }) => {
+                  if (error) console.error('Error al persistir auto-promoción inicial:', error);
+                });
+            }
+          }
+          const aBorrarEspera = [
+            ...resPromoInicio.promovidos.map(p => p.waitlistEntry),
+            ...resPromoInicio.entradasAEliminar
+          ].filter(e => !e.id.startsWith('matriz-auto-') && !e.id.startsWith('vip-auto-'));
+          for (const entry of aBorrarEspera) {
+            const tObj = shiftList.find(t => t.id === entry.turno_id);
+            if (tObj?.db_uuid) {
+              supabase.from('lista_espera_reservas')
+                .delete()
+                .eq('cliente_id', entry.cliente_id)
+                .eq('turno_id', tObj.db_uuid)
+                .eq('fecha', entry.fecha)
+                .then(({ error }) => {
+                  if (error) console.error('Error al limpiar espera promovida en inicio:', error);
+                });
+            }
+          }
+          for (const promo of resPromoInicio.promovidos) {
+            supabase.from('logs_auditoria').insert({
+              id: nuevoLogId(),
+              usuario_email: 'sistema@kaha.com.ar',
+              accion: 'LISTA_ESPERA_PROMOCION_AUTO',
+              detalles: {
+                cliente: promo.clienteNombre,
+                turno_id: promo.turnoId,
+                fecha: promo.fecha,
+                origen: 'barrido_inicio'
+              },
+              creado_at: new Date().toISOString()
+            }).then(() => {});
+          }
+        }
+        console.log(`✅ Auto-promoción inicial: ${resPromoInicio.promovidos.length} socio(s) promovido(s) automáticamente.`);
+      }
+
+      latestStateRef.current = {
+        clientes: clientesFinalInicio,
+        turnos: shiftList,
+        recuperos: mappedRecs,
+        waitlistReservas: esperaFinalInicio,
+        sociosPrioritarios: prioritarios,
+        feriados: feriadosCargados
+      };
+
+      setWaitlistReservas(esperaFinalInicio);
+      localStorage.setItem('gym_waitlist_reservas', JSON.stringify(esperaFinalInicio));
       // Historial: unir base + local, nunca reemplazar.
       // Antes, si la base traía aunque sea 1 fila, se pisaba localStorage entero y
       // todo lo que no había llegado a subir se perdía en el refresh. Ese era el bug.
@@ -1664,6 +1780,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         updatedNovedades?: Novedad[]
       ) => {
         if (updatedClientes) {
+          latestStateRef.current = { ...latestStateRef.current, clientes: updatedClientes };
           setClientes(updatedClientes);
           localStorage.setItem('gym_clientes', JSON.stringify(updatedClientes));
         }
@@ -1676,6 +1793,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           localStorage.setItem('gym_historial_precios', JSON.stringify(updatedHistorial));
         }
         if (updatedTurnos) {
+          latestStateRef.current = { ...latestStateRef.current, turnos: updatedTurnos };
           setTurnos(updatedTurnos);
           localStorage.setItem('gym_turnos', JSON.stringify(updatedTurnos));
         }
@@ -1684,6 +1802,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           localStorage.setItem('gym_pagos', JSON.stringify(updatedPagos));
         }
         if (updatedRecuperos) {
+          latestStateRef.current = { ...latestStateRef.current, recuperos: updatedRecuperos };
           setRecuperos(updatedRecuperos);
           localStorage.setItem('gym_recuperos', JSON.stringify(updatedRecuperos));
         }
@@ -2533,12 +2652,17 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return c;
         });
 
-        saveState(updatedClientes, planes, historialPrecios, turnos, pagos, localRecs, auditLogs, novedades);
+        const finalClientes = procesarPromocionLote(
+          clases.map(cl => ({ turnoId: cl.turno_id, fecha: cl.fecha, excludeClienteId: clienteId })),
+          { currentClientes: updatedClientes, currentRecuperos: localRecs, skipClientesStateUpdate: true }
+        );
+
+        saveState(finalClientes, planes, historialPrecios, turnos, pagos, localRecs, auditLogs, novedades);
         syncRecuperosToSupabase(newlyCreatedRecs);
 
         // Sync updated client to Supabase
         if (supabase) {
-          const targetClient = updatedClientes.find(c => c.id === clienteId);
+          const targetClient = finalClientes.find(c => c.id === clienteId);
           if (targetClient) {
             supabase.from('clientes').update({
               reservas_individuales: targetClient.reservas_individuales || [],
@@ -2822,6 +2946,27 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }).eq('id', clienteId).then(({ error }) => {
             if (error) console.error("Error al persistir pausa de socio en Supabase:", error);
           });
+        }
+
+        // Promover automáticamente a quienes esperan en los turnos fijos que acaba de liberar
+        if (cli.turnos_fijos && cli.turnos_fijos.length > 0) {
+          const clientesConPausa = latestStateRef.current.clientes.map(c =>
+            c.id === clienteId
+              ? { ...c, exencion_cobro: 'SUSPENDIDO' as const, estado: 'ACTIVO' as EstadoCliente, nota_plan_personalizado: nuevaNota }
+              : c
+          );
+          const slotsLiberados = construirSlotsConEsperaActiva({
+            turnos: latestStateRef.current.turnos,
+            waitlistReservas: latestStateRef.current.waitlistReservas,
+            sociosPrioritarios: latestStateRef.current.sociosPrioritarios,
+            desdeStr: hoyArgentina(),
+            semanas: 4,
+            soloTurnoIds: cli.turnos_fijos
+          }).map(s => ({ ...s, excludeClienteId: clienteId }));
+
+          if (slotsLiberados.length > 0) {
+            procesarPromocionLote(slotsLiberados, { currentClientes: clientesConPausa });
+          }
         }
 
         addAuditLog('SOCIO_PAUSADO', {
@@ -3816,6 +3961,23 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           });
         }
 
+        // Promover también lista de espera por fecha en las próximas 4 semanas si quedó cupo libre
+        const slotsTurnoCupo = construirSlotsConEsperaActiva({
+          turnos: updated,
+          waitlistReservas: latestStateRef.current.waitlistReservas,
+          sociosPrioritarios: latestStateRef.current.sociosPrioritarios,
+          desdeStr: hoyArgentina(),
+          semanas: 4,
+          soloTurnoIds: [turnoId]
+        });
+        if (slotsTurnoCupo.length > 0) {
+          updatedClientes = procesarPromocionLote(slotsTurnoCupo, {
+            currentClientes: updatedClientes,
+            currentTurnos: updated,
+            skipClientesStateUpdate: true
+          });
+        }
+
         saveState(updatedClientes, planes, historialPrecios, updated, pagos, recuperos, auditLogs);
         addAuditLog('CUPO_TURNO_EDITADO', { turno_id: turnoId, nuevo_cupo: nuevoCupo });
       };
@@ -4283,6 +4445,116 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         addToast('success', 'Orden de lista de espera guardado.');
       };
 
+      const procesarPromocionLote = (
+        slots: SlotPromocion[],
+        opciones?: {
+          currentClientes?: Cliente[];
+          currentTurnos?: Turno[];
+          currentRecuperos?: RecuperoTurno[];
+          currentWaitlist?: WaitlistReserva[];
+          skipClientesStateUpdate?: boolean;
+        }
+      ): Cliente[] => {
+        const snap = latestStateRef.current;
+        const baseClientes = opciones?.currentClientes ?? snap.clientes;
+        const baseTurnos = opciones?.currentTurnos ?? snap.turnos;
+        const baseRecuperos = opciones?.currentRecuperos ?? snap.recuperos;
+        const baseWaitlist = opciones?.currentWaitlist ?? snap.waitlistReservas;
+
+        const res = promoverLoteListaEspera({
+          slots,
+          clientes: baseClientes,
+          turnos: baseTurnos,
+          recuperos: baseRecuperos,
+          waitlistReservas: baseWaitlist,
+          sociosPrioritarios: snap.sociosPrioritarios,
+          feriados: snap.feriados
+        });
+
+        // Persistir de una sola vez las entradas inválidas que se fueron descartando
+        if (res.entradasAEliminar.length > 0) {
+          res.entradasAEliminar.forEach(e => {
+            if (!e.id.startsWith('matriz-auto-') && !e.id.startsWith('vip-auto-')) {
+              persistirEsperaEnSupabase('baja', e.cliente_id, e.turno_id, e.fecha);
+            }
+          });
+        }
+
+        if (res.promovidos.length > 0) {
+          // Actualizar ref sincrónicamente para evitar race conditions / dobles promociones en el mismo tick
+          latestStateRef.current = {
+            ...snap,
+            clientes: res.clientes,
+            turnos: baseTurnos,
+            recuperos: baseRecuperos,
+            waitlistReservas: res.waitlistReservas
+          };
+
+          setWaitlistReservas(res.waitlistReservas);
+          localStorage.setItem('gym_waitlist_reservas', JSON.stringify(res.waitlistReservas));
+
+          if (!opciones?.skipClientesStateUpdate) {
+            saveState(res.clientes, planes, historialPrecios, baseTurnos, pagos, baseRecuperos, auditLogs);
+          }
+
+          // Persistir en Supabase una sola vez por cliente modificado (con todas sus reservas acumuladas)
+          if (supabase) {
+            for (const cid of res.clientesModificadosIds) {
+              const promovido = res.clientes.find(c => c.id === cid);
+              if (promovido) {
+                supabase.from('clientes')
+                  .update({ reservas_individuales: promovido.reservas_individuales || [] })
+                  .eq('id', cid)
+                  .then(({ error }) => {
+                    if (error) console.error('Error al persistir la reserva del socio promovido:', error);
+                  });
+              }
+            }
+          }
+
+          const nuevasNotifs: AlertaNotificacion[] = [];
+          for (const promo of res.promovidos) {
+            if (!promo.waitlistEntry.id.startsWith('matriz-auto-') && !promo.waitlistEntry.id.startsWith('vip-auto-')) {
+              persistirEsperaEnSupabase('baja', promo.waitlistEntry.cliente_id, promo.turnoId, promo.fecha);
+            }
+
+            nuevasNotifs.push({
+              id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
+              tipo: 'SISTEMA',
+              titulo: '¡Cupo Asignado por Lista de Espera!',
+              mensaje: `Se liberó un cupo y fuiste promovido al turno de las ${promo.horaClase} hs el día ${promo.fecha}.`,
+              fecha: new Date().toISOString(),
+              leido: false
+            });
+
+            addAuditLog('LISTA_ESPERA_PROMOCION_AUTO', {
+              cliente: promo.clienteNombre,
+              turno_id: promo.turnoId,
+              fecha: promo.fecha
+            });
+
+            notificarAltaWaitlist(promo.clienteId, promo.turnoId, promo.fecha);
+          }
+
+          try {
+            const storedNotifs = localStorage.getItem('gym_notificaciones');
+            const parsedNotifs = storedNotifs ? JSON.parse(storedNotifs) : [];
+            const mergedNotifs = [...nuevasNotifs, ...parsedNotifs];
+            localStorage.setItem('gym_notificaciones', JSON.stringify(mergedNotifs));
+            setNotificaciones(mergedNotifs);
+          } catch (e) { }
+        } else if (res.entradasAEliminar.length > 0) {
+          latestStateRef.current = {
+            ...snap,
+            waitlistReservas: res.waitlistReservas
+          };
+          setWaitlistReservas(res.waitlistReservas);
+          localStorage.setItem('gym_waitlist_reservas', JSON.stringify(res.waitlistReservas));
+        }
+
+        return res.clientes;
+      };
+
       const procesarPromocionListaEspera = (
         turnoId: string,
         fecha: string,
@@ -4290,145 +4562,14 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         excludeClienteId?: string,
         currentWaitlist?: WaitlistReserva[]
       ): Cliente[] => {
-        const turno = turnos.find(t => t.id === turnoId || t.db_uuid === turnoId);
-        const baseClientes = currentClientes || clientes;
-        if (!turno) return baseClientes;
-
-        let updatedList = [...baseClientes];
-        let esperaLocal = currentWaitlist ? [...currentWaitlist] : [...waitlistReservas];
-        if (excludeClienteId) {
-          esperaLocal = esperaLocal.filter(w => !(w.cliente_id === excludeClienteId && w.turno_id === turnoId && w.fecha === fecha));
-        }
-        const entradasAEliminar: typeof waitlistReservas = [];
-        const promovidos: Array<{ cliente: Cliente; waitlistEntry: (typeof waitlistReservas)[number] }> = [];
-
-        while (true) {
-          // 1. Verificar si hay cupo disponible en el turno para esta fecha
-          const ocupacionActual = calcularOcupacion(turno, fecha, updatedList, recuperos).total;
-          if (ocupacionActual >= turno.cupo_maximo) {
-            break;
+        return procesarPromocionLote(
+          [{ turnoId, fecha, excludeClienteId }],
+          {
+            currentClientes,
+            currentWaitlist,
+            skipClientesStateUpdate: Boolean(currentClientes)
           }
-
-          // 2. Obtener lista de espera ordenada para este turno y fecha
-          const waitingList = esperaDelTurno(esperaLocal, turnoId, fecha, sociosPrioritarios, { clientes: updatedList, turnos });
-          if (waitingList.length === 0) {
-            break;
-          }
-          const candidato = waitingList[0];
-
-          // Si el candidato es el socio excluido (el que acaba de bajarse), jamás puede promoverse a su propio lugar
-          if (excludeClienteId && candidato.cliente_id === excludeClienteId) {
-            entradasAEliminar.push(candidato);
-            esperaLocal = esperaLocal.filter(w => w.id !== candidato.id && w.cliente_id !== excludeClienteId);
-            continue;
-          }
-
-          const cliente = updatedList.find(c => c.id === candidato.cliente_id && c.activo);
-          if (!cliente) {
-            // Entrada inválida (socio inactivo o inexistente)
-            entradasAEliminar.push(candidato);
-            esperaLocal = esperaLocal.filter(w => w.id !== candidato.id);
-            continue;
-          }
-
-          // Validar si el cliente ya tiene reserva o clase fija activa hoy en este turno
-          const yaTieneReserva = (cliente.reservas_individuales || []).some(r => r.turno_id === turnoId && r.fecha === fecha);
-          const yaEsFijoActivo = cliente.turnos_fijos.includes(turnoId) && !(cliente.clases_suspendidas || []).some(s => s.turno_id === turnoId && s.fecha === fecha);
-          if (yaTieneReserva || yaEsFijoActivo) {
-            entradasAEliminar.push(candidato);
-            esperaLocal = esperaLocal.filter(w => w.id !== candidato.id);
-            continue;
-          }
-
-          // Auto-promote candidate
-          const nuevaReservaAuto: ReservaIndividual = {
-            id: `res-auto-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            turno_id: turnoId,
-            fecha,
-            creado_at: new Date().toISOString()
-          };
-
-          updatedList = updatedList.map(c => {
-            if (c.id === cliente.id) {
-              return {
-                ...c,
-                reservas_individuales: [...(c.reservas_individuales || []), nuevaReservaAuto]
-              };
-            }
-            return c;
-          });
-
-          promovidos.push({ cliente, waitlistEntry: candidato });
-          esperaLocal = esperaLocal.filter(w => w.id !== candidato.id && !(w.cliente_id === candidato.cliente_id && w.turno_id === turnoId && w.fecha === fecha));
-        }
-
-        // Persistir de una sola vez las entradas inválidas que se fueron descartando
-        if (entradasAEliminar.length > 0) {
-          entradasAEliminar.forEach(e => {
-            if (!e.id.startsWith('matriz-auto-') && !e.id.startsWith('vip-auto-')) {
-              persistirEsperaEnSupabase('baja', e.cliente_id, turnoId, fecha);
-            }
-          });
-        }
-
-        if (promovidos.length > 0) {
-          setWaitlistReservas(esperaLocal);
-          localStorage.setItem('gym_waitlist_reservas', JSON.stringify(esperaLocal));
-
-          if (!currentClientes) {
-            setClientes(updatedList);
-            saveState(updatedList, planes, historialPrecios, turnos, pagos, recuperos, auditLogs);
-          }
-
-          const horaClase = turno ? turno.hora : '00:00';
-
-          for (const { cliente, waitlistEntry } of promovidos) {
-            if (supabase) {
-              const promovido = updatedList.find(c => c.id === cliente.id);
-              if (promovido) {
-                supabase.from('clientes')
-                  .update({ reservas_individuales: promovido.reservas_individuales || [] })
-                  .eq('id', cliente.id)
-                  .then(({ error }) => {
-                    if (error) console.error('Error al persistir la reserva del socio promovido:', error);
-                  });
-              }
-            }
-
-            if (!waitlistEntry.id.startsWith('matriz-auto-') && !waitlistEntry.id.startsWith('vip-auto-')) {
-              persistirEsperaEnSupabase('baja', waitlistEntry.cliente_id, turnoId, fecha);
-            }
-
-            const newNotif: AlertaNotificacion = {
-              id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
-              tipo: 'SISTEMA',
-              titulo: '¡Cupo Asignado por Lista de Espera!',
-              mensaje: `Se liberó un cupo y fuiste promovido al turno de las ${horaClase} hs el día ${fecha}.`,
-              fecha: new Date().toISOString(),
-              leido: false
-            };
-
-            try {
-              const storedNotifs = localStorage.getItem('gym_notificaciones');
-              const parsedNotifs = storedNotifs ? JSON.parse(storedNotifs) : [];
-              localStorage.setItem('gym_notificaciones', JSON.stringify([newNotif, ...parsedNotifs]));
-              setNotificaciones([newNotif, ...parsedNotifs]);
-            } catch (e) { }
-
-            addAuditLog('LISTA_ESPERA_PROMOCION_AUTO', {
-              cliente: `${cliente.nombre} ${cliente.apellido}`,
-              turno_id: turnoId,
-              fecha
-            });
-
-            notificarAltaWaitlist(cliente.id, turnoId, fecha);
-          }
-        } else if (entradasAEliminar.length > 0) {
-          setWaitlistReservas(esperaLocal);
-          localStorage.setItem('gym_waitlist_reservas', JSON.stringify(esperaLocal));
-        }
-
-        return updatedList;
+        );
       };
 
       const sincronizarEsperaTurno = async (turnoId: string, fecha: string): Promise<void> => {
@@ -4442,35 +4583,26 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .eq('turno_id', turnoUuid)
             .eq('fecha', fecha);
           if (!wlErr && remoteWl) {
-            setWaitlistReservas(prevWl => {
-              const otherSlots = prevWl.filter(w => !(w.turno_id === turnoId && w.fecha === fecha));
-              const currentSlotLocal = prevWl.filter(w => w.turno_id === turnoId && w.fecha === fecha);
-              const mappedRemote: WaitlistReserva[] = remoteWl.map(rw => ({
-                id: rw.id,
-                cliente_id: rw.cliente_id,
-                turno_id: turnoId,
-                fecha: rw.fecha,
-                creado_at: rw.creado_at
-              }));
-              const combinedSlot = [...mappedRemote];
-              currentSlotLocal.forEach(loc => {
-                if (!combinedSlot.some(c => c.cliente_id === loc.cliente_id)) {
-                  combinedSlot.push(loc);
-                }
-              });
-              const combinedAll = [...otherSlots, ...combinedSlot];
-              localStorage.setItem('gym_waitlist_reservas', JSON.stringify(combinedAll));
-              return combinedAll;
-            });
+            const prevWl = latestStateRef.current.waitlistReservas;
+            const otherSlots = prevWl.filter(w => !(w.turno_id === turnoId && w.fecha === fecha));
+            const mappedRemote: WaitlistReserva[] = remoteWl.map(rw => ({
+              id: rw.id,
+              cliente_id: rw.cliente_id,
+              turno_id: turnoId,
+              fecha: typeof rw.fecha === 'string' ? rw.fecha.slice(0, 10) : rw.fecha,
+              creado_at: rw.creado_at
+            }));
+            const combinedAll = [...otherSlots, ...mappedRemote];
 
-            // Si hay vacante disponible, auto-promover inmediatamente por defecto
-            const turno = turnos.find(t => t.id === turnoId || t.db_uuid === turnoId);
-            if (turno) {
-              const ocupacion = calcularOcupacion(turno, fecha, clientes, recuperos).total;
-              if (ocupacion < turno.cupo_maximo) {
-                procesarPromocionListaEspera(turnoId, fecha);
-              }
-            }
+            latestStateRef.current = {
+              ...latestStateRef.current,
+              waitlistReservas: combinedAll
+            };
+            setWaitlistReservas(combinedAll);
+            localStorage.setItem('gym_waitlist_reservas', JSON.stringify(combinedAll));
+
+            // Promover con el estado más reciente en latestStateRef (evita closures viejos tras await)
+            procesarPromocionLote([{ turnoId, fecha }], { currentWaitlist: combinedAll });
           }
         } catch (e) {
           console.warn('Error al sincronizar espera del turno:', e);
@@ -4913,9 +5045,17 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             }
           });
 
-          // Process waitlist promotions for each freed variable slot
-          for (const slot of cancelledVariableSlots) {
-            updatedClientes = procesarPromocionListaEspera(slot.turnoId, slot.fecha, updatedClientes, clienteId);
+          // Procesar atómicamente las promociones para TODOS los cupos liberados (tanto fijos suspendidos como reservas canceladas)
+          const todosLosSlotsLiberados: SlotPromocion[] = [
+            ...nuevasSuspensiones.map(s => ({ turnoId: s.turno_id, fecha: s.fecha, excludeClienteId: clienteId })),
+            ...cancelledVariableSlots.map(s => ({ turnoId: s.turnoId, fecha: s.fecha, excludeClienteId: clienteId }))
+          ];
+          if (todosLosSlotsLiberados.length > 0) {
+            updatedClientes = procesarPromocionLote(todosLosSlotsLiberados, {
+              currentClientes: updatedClientes,
+              currentRecuperos: localRecs,
+              skipClientesStateUpdate: true
+            });
           }
 
           saveState(updatedClientes, planes, historialPrecios, turnos, pagos, localRecs, auditLogs, novedades);
@@ -6892,7 +7032,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           googleUser, signInWithGoogle, signInWithEmailAndPassword, signOutGoogle,
           pendingRegistrationUser, completeSocioRegistration,
           waitlistReservas, agregarListaEsperaReserva, removerListaEsperaReserva, reordenarEsperaTurno,
-          procesarPromocionListaEspera, sincronizarEsperaTurno, promoverDeListaEspera,
+          procesarPromocionListaEspera, procesarPromocionLote, sincronizarEsperaTurno, promoverDeListaEspera,
           sociosPrioritarios, marcarSocioPrioritario, quitarSocioPrioritario,
           addCliente, updateCliente, autorizarCliente, bajaLogicaCliente, ponerEnReposo, sacarDeReposo, altaCliente, eliminarCliente, perdonarDeudaSocio, revertirPerdonDeuda, prorrogarDeudaSocio, pausarSocio, retomarSocioPausado, postergarPausaSocio, bajaClasesSocio, importarClientesCSV,
           updatePrecioPlan,
