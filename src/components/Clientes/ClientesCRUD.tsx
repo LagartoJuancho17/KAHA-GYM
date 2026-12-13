@@ -232,8 +232,10 @@ export const ClientesCRUD: React.FC<ClientesCRUDProps> = ({
       {/* SECCIÓN TITULO Y METRICS */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-sans font-bold tracking-tight text-zinc-950">Fichas de Socios</h2>
-          <p className="text-zinc-500 font-sans text-sm">Gestiona la información y el estado financiero de tus alumnos</p>
+          <h2 className="text-2xl font-display font-bold tracking-tight text-[#0d3324]">Fichas de Socios</h2>
+          <p className="text-zinc-500 font-sans text-sm">
+            Gestiona la información y el estado financiero de tus alumnos · <span className="text-[#b81d2c] font-semibold">Edición Fiestas 🎄</span>
+          </p>
         </div>
 
         <div className="flex items-center gap-2 text-sm justify-end w-full md:w-auto relative">
@@ -243,10 +245,10 @@ export const ClientesCRUD: React.FC<ClientesCRUDProps> = ({
               setEditingClienteId(null);
               setShowAddClienteModal(true);
             }}
-            className="bg-black hover:bg-zinc-800 text-white px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer border-none"
+            className="bg-[#0d3324] hover:bg-[#165239] text-white px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer border border-[#d4a23e]/35"
             id="add-client-modal-trigger"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 text-[#f3c65f]" />
             Nuevo Socio
           </button>
 
@@ -254,11 +256,11 @@ export const ClientesCRUD: React.FC<ClientesCRUDProps> = ({
           <div className="relative">
             <button
               onClick={() => setShowHeaderDropdown(!showHeaderDropdown)}
-              className="flex items-center gap-1 bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border border-zinc-200 px-3 py-2 rounded-lg text-xs font-semibold transition-all shadow-sm cursor-pointer"
+              className="flex items-center gap-1 bg-white hover:bg-[#f4f1e6] text-[#0d3324] border border-[#e6e3d8] px-3 py-2 rounded-xl text-xs font-semibold transition-all shadow-2xs cursor-pointer"
               id="header-more-options-trigger"
             >
               <span>Más opciones</span>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-500" />
+              <ChevronDown className="w-3.5 h-3.5 text-[#165239]" />
             </button>
 
             {showHeaderDropdown && (

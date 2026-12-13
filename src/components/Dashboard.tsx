@@ -276,9 +276,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* SECCIÓN BIENVENIDA */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-zinc-900 leading-[1.05]">Panel de Control</h2>
+          <h2 className="font-display text-3xl md:text-4xl font-bold tracking-tight text-[#0d3324] leading-[1.05]">Panel de Control</h2>
           <p className="text-zinc-500 font-sans text-sm mt-1.5">
-            Indicadores operativos · <span className="font-semibold text-zinc-800 capitalize">{mesNombre}</span>
+            Indicadores operativos · <span className="font-semibold text-[#b81d2c] capitalize">{mesNombre} 🎄</span>
           </p>
         </div>
         
@@ -286,13 +286,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
         <div className="flex flex-wrap gap-2">
           <button
             onClick={() => setShowPresentesModal(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white pl-4 pr-1.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:shadow-md cursor-pointer border border-emerald-500/40"
+            className="bg-[#165239] hover:bg-[#0d3324] text-white pl-4 pr-1.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:shadow-md cursor-pointer border border-[#d4a23e]/40"
             id="quick-presentes-btn"
             title="Dar presentes de la clase actual"
           >
             Tomar Presentes
-            <span className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center text-white">
-              <UserCheck className="w-3.5 h-3.5 text-lime-200" />
+            <span className="w-6 h-6 rounded-full bg-[#0d3324] flex items-center justify-center text-white">
+              <UserCheck className="w-3.5 h-3.5 text-[#f3c65f]" />
             </span>
           </button>
 
@@ -301,12 +301,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
               if (setShowAddPagoModal) setShowAddPagoModal(true);
               setActiveTab('PAGOS');
             }}
-            className="bg-zinc-900 hover:bg-black text-white pl-4 pr-1.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:shadow-md cursor-pointer"
+            className="bg-[#0d3324] hover:bg-[#071e15] text-white pl-4 pr-1.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 transition-all shadow-sm hover:shadow-md cursor-pointer border border-[#d4a23e]/35"
             id="quick-add-payment-btn"
           >
             Registrar Pago
-            <span className="w-6 h-6 rounded-full bg-lime-400 flex items-center justify-center">
-              <Receipt className="w-3.5 h-3.5 text-zinc-950 font-bold" />
+            <span className="w-6 h-6 rounded-full bg-[#f3c65f] flex items-center justify-center">
+              <Receipt className="w-3.5 h-3.5 text-[#0d3324] font-bold" />
             </span>
           </button>
 
@@ -316,7 +316,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               setGastoOk('');
               setShowGastoModal(true);
             }}
-            className="bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm hover:shadow-md cursor-pointer"
+            className="bg-[#b81d2c] hover:bg-[#961522] text-white px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-sm hover:shadow-md cursor-pointer border border-[#f3c65f]/25"
             id="quick-add-expense-btn"
           >
             <Minus className="w-3.5 h-3.5 text-white" />
@@ -328,44 +328,44 @@ export const Dashboard: React.FC<DashboardProps> = ({
               if (setShowAddClienteModal) setShowAddClienteModal(true);
               setActiveTab('CLIENTES');
             }}
-            className="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+            className="bg-white hover:bg-[#f4f1e6] text-[#0d3324] border border-[#e6e3d8] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
             id="quick-add-client-btn"
           >
-            <Plus className="w-3.5 h-3.5 text-zinc-500" />
+            <Plus className="w-3.5 h-3.5 text-[#165239]" />
             Nuevo Socio
           </button>
 
           <button
             onClick={() => setActiveTab('TURNOS')}
-            className="bg-white hover:bg-zinc-50 text-zinc-800 border border-zinc-200 px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+            className="bg-white hover:bg-[#f4f1e6] text-[#0d3324] border border-[#e6e3d8] px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
             id="quick-schedule-btn"
           >
-            <Grid className="w-3.5 h-3.5 text-zinc-500" />
+            <Grid className="w-3.5 h-3.5 text-[#b81d2c]" />
             Grilla Horarios
           </button>
 
           {/* REPORTE DE CIERRE DE MES A ADMINISTRADORES (DÍAS 1 A 5) */}
           <button
             onClick={() => setShowReporteCierreModal(true)}
-            className="bg-zinc-900 hover:bg-zinc-800 text-white px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer border border-zinc-700"
+            className="bg-[#0d3324] hover:bg-[#165239] text-[#f8e6b0] px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer border border-[#d4a23e]/40"
             id="quick-reporte-cierre-btn"
             title="Pasa en limpio perdonados, pausados y socios que vinieron sin pagar del mes cerrado"
           >
-            <FileText className="w-3.5 h-3.5 text-emerald-400" />
+            <FileText className="w-3.5 h-3.5 text-[#f3c65f]" />
             <span>Reporte Cierre Mes</span>
             {diaHoy <= 5 && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span className="w-2 h-2 rounded-full bg-[#f3c65f] animate-pulse"></span>
             )}
           </button>
 
           {/* COMUNICADOS POR EMAIL CON APROBACIÓN PREVIA */}
           <button
             onClick={() => setShowEmailMesModal(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+            className="bg-[#165239] hover:bg-[#0d3324] text-white px-3.5 sm:px-4 py-2 rounded-full text-xs font-semibold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer border border-[#d4a23e]/30"
             id="quick-email-mes-btn"
             title="Enviar comunicado por email a los socios (requiere aprobación previa)"
           >
-            <Mail className="w-3.5 h-3.5 text-emerald-200" />
+            <Mail className="w-3.5 h-3.5 text-[#f3c65f]" />
             <span>
               {diaHoy >= (new Date(Number(mesActual.split('-')[0]), Number(mesActual.split('-')[1]), 0).getDate() - 2)
                 ? 'Mail Mes Siguiente'
@@ -584,28 +584,28 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       {/* CALENDARIO DE FERIADOS / ACCESO RÁPIDO (Aparece únicamente cuando faltan 10 días o menos para el feriado) */}
       {feriadosProximos10Dias.length > 0 && diasHastaProximoFeriado !== null && (
-        <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white p-3.5 sm:p-4 rounded-2xl border border-indigo-900/60 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in" id="dashboard-feriados-card">
+        <div className="bg-gradient-to-r from-[#0d3324] via-[#165239] to-[#6e1520] text-white p-3.5 sm:p-4 rounded-2xl border border-[#d4a23e]/35 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 animate-fade-in" id="dashboard-feriados-card">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#f3c65f]/15 border border-[#f3c65f]/35 flex items-center justify-center text-[#f3c65f] shrink-0">
               <CalendarOff className="w-4 h-4" />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="text-[9.5px] font-mono uppercase tracking-widest text-indigo-300 font-bold">Próximo Feriado</span>
-                <span className="px-2 py-0.5 rounded-full text-[9px] bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold animate-pulse">
+                <span className="text-[9.5px] font-mono uppercase tracking-widest text-[#f8e6b0] font-bold">Próximo Feriado</span>
+                <span className="px-2 py-0.5 rounded-full text-[9px] bg-[#b81d2c]/80 text-[#f8e6b0] border border-[#f3c65f]/40 font-bold animate-pulse">
                   {diasHastaProximoFeriado === 0 ? '¡Es hoy!' : `Faltan ${diasHastaProximoFeriado} día${diasHastaProximoFeriado > 1 ? 's' : ''}`}
                 </span>
               </div>
               <div className="flex flex-wrap items-center gap-1.5 mt-1">
                 {feriadosProximos10Dias.map(f => (
-                  <span key={f.id} className="text-[11px] font-semibold text-slate-200 flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-lg border border-white/10">
-                    <span className="text-amber-400">🎉</span>
+                  <span key={f.id} className="text-[11px] font-semibold text-white flex items-center gap-1 bg-white/10 px-2 py-0.5 rounded-lg border border-white/15">
+                    <span className="text-[#f3c65f]">🎄</span>
                     <strong className="truncate max-w-[150px]">{f.nombre}</strong>
-                    <span className="text-slate-400 font-mono text-[9.5px]">({f.fecha.slice(5).replace('-', '/')})</span>
+                    <span className="text-[#f8e6b0]/80 font-mono text-[9.5px]">({f.fecha.slice(5).replace('-', '/')})</span>
                     {f.cerrado ? (
-                      <span className="text-[8.5px] text-rose-300 font-bold">(Cerrado)</span>
+                      <span className="text-[8.5px] text-rose-200 font-bold">(Cerrado)</span>
                     ) : (
-                      <span className="text-[8.5px] text-amber-300 font-bold">(Esp.)</span>
+                      <span className="text-[8.5px] text-[#f3c65f] font-bold">(Esp.)</span>
                     )}
                   </span>
                 ))}
@@ -615,7 +615,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
           <button
             onClick={() => setShowFeriadosModal(true)}
-            className="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition-all cursor-pointer shadow-xs border-none shrink-0"
+            className="px-3.5 py-1.5 rounded-xl bg-[#f3c65f] hover:bg-[#e5b347] text-[#0d3324] font-bold text-xs transition-all cursor-pointer shadow-xs border-none shrink-0"
             id="btn-dashboard-configurar-feriados"
           >
             Organizar Feriado
@@ -626,7 +626,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       {/* BENTO DE INDICADORES (jerarquía por tamaño de tile) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 auto-rows-[150px] gap-4">
 
-        {/* HERO — Balance del mes (tile 2x2, oscuro) */}
+        {/* HERO — Balance del mes (tile 2x2, verde pino navideño + dorado) */}
         <div
           role="button"
           tabIndex={0}
@@ -637,61 +637,63 @@ export const Dashboard: React.FC<DashboardProps> = ({
               setActiveTab('PAGOS');
             }
           }}
-          className="group col-span-2 row-span-2 bg-zinc-900 text-white rounded-3xl p-7 text-left flex flex-col justify-between relative overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5"
+          className="group col-span-2 row-span-2 bg-gradient-to-br from-[#082217] via-[#0d3324] to-[#165239] text-white rounded-3xl p-7 text-left flex flex-col justify-between relative overflow-hidden cursor-pointer transition-transform hover:-translate-y-0.5 border border-[#d4a23e]/35 shadow-md"
           id="card-net-balance"
         >
-          <div className="absolute -bottom-16 -right-16 w-56 h-56 bg-lime-300/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 inset-x-0 h-1 xmas-ribbon-bar" aria-hidden="true" />
+          <div className="absolute -bottom-16 -right-16 w-56 h-56 bg-[#f3c65f]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -top-12 -left-12 w-40 h-40 bg-[#b81d2c]/15 rounded-full blur-3xl pointer-events-none" />
           <div className="flex items-center justify-between relative z-10">
             <div className="flex items-center gap-2">
-              <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Balance del mes</span>
+              <span className="text-[10px] font-mono uppercase tracking-widest text-[#f8e6b0]/85">Balance del mes</span>
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   handleToggleBalance();
                 }}
-                className="p-1 rounded-lg text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors cursor-pointer border-none bg-transparent"
+                className="p-1 rounded-lg text-[#f8e6b0]/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent"
                 title={mostrarBalance ? "Ocultar balance" : "Mostrar balance"}
                 id="btn-toggle-dashboard-balance"
               >
-                {mostrarBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-zinc-500" />}
+                {mostrarBalance ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5 text-[#f8e6b0]/50" />}
               </button>
             </div>
-            <span className="w-8 h-8 rounded-full bg-lime-300 flex items-center justify-center shrink-0">
-              <DollarSign className="w-4 h-4 text-zinc-900" />
+            <span className="w-8 h-8 rounded-full bg-[#f3c65f] flex items-center justify-center shrink-0 shadow-xs">
+              <DollarSign className="w-4 h-4 text-[#0d3324]" />
             </span>
           </div>
 
           <div className="relative z-10">
-            <div className={`font-display text-3xl sm:text-5xl xl:text-6xl font-bold leading-none tracking-tight ${balanceNeto >= 0 ? 'text-lime-300' : 'text-rose-400'}`}>
+            <div className={`font-display text-3xl sm:text-5xl xl:text-6xl font-bold leading-none tracking-tight ${balanceNeto >= 0 ? 'text-[#f3c65f]' : 'text-rose-300'}`}>
               {mostrarBalance
                 ? `${balanceNeto >= 0 ? '' : '−'}$${Math.abs(balanceNeto).toLocaleString('es-AR')}`
                 : '$ •••••••'}
             </div>
-            <p className="text-zinc-400 text-xs mt-2 capitalize">{mesNombre} · Ingresos − Egresos</p>
+            <p className="text-emerald-100/75 text-xs mt-2 capitalize">{mesNombre} · Ingresos − Egresos</p>
           </div>
 
           <div className="space-y-2.5 relative z-10">
             <div className="flex justify-between items-center text-xs">
-              <span className="text-zinc-400 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-lime-300" />Ingresos</span>
+              <span className="text-emerald-100/80 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#f3c65f]" />Ingresos</span>
               <span className="font-mono font-semibold text-white">
                 {mostrarBalance ? `$${ingresosReales.toLocaleString('es-AR')}` : '$ •••••••'}
               </span>
             </div>
             <div className="flex justify-between items-center text-xs">
-              <span className="text-zinc-400 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-rose-400" />Gastos</span>
+              <span className="text-emerald-100/80 flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full bg-[#e55360]" />Gastos</span>
               <span className="font-mono font-semibold text-white">
                 {mostrarBalance ? `$${gastosTotal.toLocaleString('es-AR')}` : '$ •••••••'}
               </span>
             </div>
-            <div className="pt-3 border-t border-white/10">
-              <div className="flex justify-between text-[10px] text-zinc-400 mb-1.5">
+            <div className="pt-3 border-t border-white/15">
+              <div className="flex justify-between text-[10px] text-[#f8e6b0]/85 mb-1.5">
                 <span className="uppercase tracking-wider">Cobranza</span>
                 <span className="font-mono">{porcentajeCobranza}%</span>
               </div>
-              <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+              <div className="h-1.5 bg-white/15 rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-lime-300 rounded-full transition-all"
+                  className="h-full bg-gradient-to-r from-[#f3c65f] to-[#f8e6b0] rounded-full transition-all"
                   style={{ width: `${Math.min(100, porcentajeCobranza)}%` }}
                 />
               </div>
@@ -702,48 +704,48 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {/* Socios Activos */}
         <button
           onClick={() => setActiveTab('CLIENTES')}
-          className="group bg-white border border-zinc-200/70 rounded-3xl p-5 text-left flex flex-col justify-between cursor-pointer transition-all hover:border-zinc-900 hover:-translate-y-0.5"
+          className="group bg-white border border-[#e6e3d8] rounded-3xl p-5 text-left flex flex-col justify-between cursor-pointer transition-all hover:border-[#165239] hover:-translate-y-0.5 shadow-2xs"
           id="card-active-clients"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Socios Activos</span>
-            <Users className="w-4 h-4 text-zinc-300 group-hover:text-zinc-900 transition-colors" />
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#165239] font-semibold">Socios Activos</span>
+            <Users className="w-4 h-4 text-[#d4a23e] group-hover:text-[#0d3324] transition-colors" />
           </div>
           <div className="flex items-end justify-between">
-            <span className="font-display text-4xl font-bold text-zinc-900 leading-none">{totalActivosCount}</span>
-            <ArrowUpRight className="w-4 h-4 text-zinc-300 mb-1 group-hover:text-zinc-900 transition-colors" />
+            <span className="font-display text-4xl font-bold text-[#0d3324] leading-none">{totalActivosCount}</span>
+            <ArrowUpRight className="w-4 h-4 text-[#d4a23e] mb-1 group-hover:text-[#0d3324] transition-colors" />
           </div>
         </button>
 
         {/* Morosidad */}
         <button
           onClick={() => setActiveTab('MOROSIDAD')}
-          className="group bg-white border border-zinc-200/70 rounded-3xl p-5 text-left flex flex-col justify-between cursor-pointer transition-all hover:border-zinc-900 hover:-translate-y-0.5"
+          className="group bg-white border border-[#e6e3d8] rounded-3xl p-5 text-left flex flex-col justify-between cursor-pointer transition-all hover:border-[#b81d2c] hover:-translate-y-0.5 shadow-2xs"
           id="card-delinquency-rate"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Morosidad</span>
-            <AlertTriangle className={`w-4 h-4 transition-colors ${porcentajeMorosidad > 15 ? 'text-rose-500' : 'text-zinc-300 group-hover:text-zinc-900'}`} />
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#b81d2c] font-semibold">Morosidad</span>
+            <AlertTriangle className={`w-4 h-4 transition-colors ${porcentajeMorosidad > 15 ? 'text-[#b81d2c]' : 'text-[#d4a23e] group-hover:text-[#b81d2c]'}`} />
           </div>
           <div className="flex items-end justify-between">
-            <span className="font-display text-4xl font-bold text-zinc-900 leading-none">{porcentajeMorosidad}<span className="text-2xl text-zinc-400">%</span></span>
-            <span className="text-[10px] text-zinc-400 mb-1"><span className="font-semibold text-rose-500">{morososCount}</span> en mora</span>
+            <span className="font-display text-4xl font-bold text-[#0d3324] leading-none">{porcentajeMorosidad}<span className="text-2xl text-zinc-400">%</span></span>
+            <span className="text-[10px] text-zinc-500 mb-1"><span className="font-semibold text-[#b81d2c]">{morososCount}</span> en mora</span>
           </div>
         </button>
 
         {/* Ocupación */}
         <div
-          className="bg-white border border-zinc-200/70 rounded-3xl p-5 flex flex-col justify-between"
+          className="bg-white border border-[#e6e3d8] rounded-3xl p-5 flex flex-col justify-between shadow-2xs"
           id="card-occupancy"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Ocupación</span>
-            <TrendingUp className="w-4 h-4 text-zinc-300" />
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#165239] font-semibold">Ocupación</span>
+            <TrendingUp className="w-4 h-4 text-[#165239]" />
           </div>
           <div>
-            <span className="font-display text-4xl font-bold text-zinc-900 leading-none">{ocupacionPromedio}<span className="text-2xl text-zinc-400">%</span></span>
-            <div className="mt-2 h-1.5 bg-zinc-100 rounded-full overflow-hidden">
-              <div className="h-full bg-zinc-900 rounded-full transition-all" style={{ width: `${Math.min(100, ocupacionPromedio)}%` }} />
+            <span className="font-display text-4xl font-bold text-[#0d3324] leading-none">{ocupacionPromedio}<span className="text-2xl text-zinc-400">%</span></span>
+            <div className="mt-2 h-1.5 bg-[#f1efe6] rounded-full overflow-hidden">
+              <div className="h-full bg-gradient-to-r from-[#0d3324] via-[#165239] to-[#d4a23e] rounded-full transition-all" style={{ width: `${Math.min(100, ocupacionPromedio)}%` }} />
             </div>
           </div>
         </div>
@@ -751,16 +753,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
         {/* Pendientes de autorización */}
         <button
           onClick={() => setActiveTab('CLIENTES')}
-          className="group bg-white border border-zinc-200/70 rounded-3xl p-5 text-left flex flex-col justify-between cursor-pointer transition-all hover:border-zinc-900 hover:-translate-y-0.5"
+          className="group bg-white border border-[#e6e3d8] rounded-3xl p-5 text-left flex flex-col justify-between cursor-pointer transition-all hover:border-[#d4a23e] hover:-translate-y-0.5 shadow-2xs"
           id="card-pending"
         >
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-400">Pendientes</span>
-            <span className={`w-2 h-2 rounded-full ${clientesPendientes.length > 0 ? 'bg-lime-400 animate-pulse' : 'bg-zinc-200'}`} />
+            <span className="text-[10px] font-mono uppercase tracking-widest text-[#8f6314] font-semibold">Pendientes</span>
+            <span className={`w-2 h-2 rounded-full ${clientesPendientes.length > 0 ? 'bg-[#b81d2c] animate-pulse' : 'bg-[#e6e3d8]'}`} />
           </div>
           <div className="flex items-end justify-between">
-            <span className="font-display text-4xl font-bold text-zinc-900 leading-none">{clientesPendientes.length}</span>
-            <span className="text-[10px] text-zinc-400 mb-1">por autorizar</span>
+            <span className="font-display text-4xl font-bold text-[#0d3324] leading-none">{clientesPendientes.length}</span>
+            <span className="text-[10px] text-zinc-500 mb-1">por autorizar</span>
           </div>
         </button>
       </div>
@@ -769,17 +771,17 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         
         {/* GRÁFICO 1: EVOLUCIÓN HISTÓRICA INGRESOS (CURVA BEZIER FLUIDA) */}
-        <div className="bg-white border border-zinc-200/80 p-6 rounded-3xl col-span-1 lg:col-span-2 flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow">
+        <div className="bg-white border border-[#e6e3d8] p-6 rounded-3xl col-span-1 lg:col-span-2 flex flex-col justify-between shadow-xs hover:shadow-md transition-shadow">
           <div className="flex items-center justify-between mb-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                <h3 className="text-[11px] font-mono font-bold uppercase tracking-widest text-slate-400">Evolución Financiera</h3>
+                <span className="w-2.5 h-2.5 rounded-full bg-[#b81d2c] animate-pulse"></span>
+                <h3 className="text-[11px] font-mono font-bold uppercase tracking-widest text-[#165239]">Evolución Financiera</h3>
               </div>
-              <p className="text-sm font-extrabold text-zinc-900 font-display mt-0.5">Ingresos Recaudados (Últimos 6 Meses)</p>
+              <p className="text-sm font-extrabold text-[#0d3324] font-display mt-0.5">Ingresos Recaudados (Últimos 6 Meses)</p>
             </div>
-            <div className="flex items-center gap-2 bg-emerald-50 border border-emerald-200/80 text-emerald-800 px-3 py-1 rounded-full text-[10px] font-bold font-mono shadow-2xs">
-              <span>🚀 Tendencia Positiva</span>
+            <div className="flex items-center gap-2 bg-[#edf7f2] border border-[#165239]/25 text-[#0d3324] px-3 py-1 rounded-full text-[10px] font-bold font-mono shadow-2xs">
+              <span>🎄 Tendencia Positiva</span>
             </div>
           </div>
 
@@ -788,19 +790,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <svg className="absolute inset-0 w-full h-full overflow-visible" preserveAspectRatio="none" viewBox="0 0 100 100">
               <defs>
                 <linearGradient id="smoothAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.28" />
-                  <stop offset="50%" stopColor="#10b981" stopOpacity="0.08" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.00" />
+                  <stop offset="0%" stopColor="#165239" stopOpacity="0.28" />
+                  <stop offset="55%" stopColor="#d4a23e" stopOpacity="0.10" />
+                  <stop offset="100%" stopColor="#165239" stopOpacity="0.00" />
                 </linearGradient>
                 <filter id="emeraldGlow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#059669" floodOpacity="0.3" />
+                  <feDropShadow dx="0" dy="4" stdDeviation="3" floodColor="#0d3324" floodOpacity="0.3" />
                 </filter>
               </defs>
 
               {/* Dotted Horizontal Grid Lines */}
-              <line x1="0" y1="20" x2="100" y2="20" stroke="#f1f5f9" strokeDasharray="3,3" strokeWidth="1" />
-              <line x1="0" y1="45" x2="100" y2="45" stroke="#f1f5f9" strokeDasharray="3,3" strokeWidth="1" />
-              <line x1="0" y1="70" x2="100" y2="70" stroke="#f1f5f9" strokeDasharray="3,3" strokeWidth="1" />
+              <line x1="0" y1="20" x2="100" y2="20" stroke="#f1efe6" strokeDasharray="3,3" strokeWidth="1" />
+              <line x1="0" y1="45" x2="100" y2="45" stroke="#f1efe6" strokeDasharray="3,3" strokeWidth="1" />
+              <line x1="0" y1="70" x2="100" y2="70" stroke="#f1efe6" strokeDasharray="3,3" strokeWidth="1" />
 
               {/* Smooth Cubic Bezier Line & Area Polygon */}
               {(() => {
@@ -828,7 +830,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <path
                       d={bezierPath}
                       fill="none"
-                      stroke="#059669"
+                      stroke="#165239"
                       strokeWidth="3"
                       strokeLinecap="round"
                       strokeLinejoin="round"

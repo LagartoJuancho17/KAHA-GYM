@@ -233,8 +233,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio, compact = false
                   }}
                   className={`relative flex-none px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-2 ${
                     isSelected
-                      ? 'bg-zinc-900 text-white border-zinc-900 shadow-sm after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-lime-400'
-                      : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-200/80'
+                      ? 'bg-[#0d3324] text-white border-[#0d3324] shadow-sm after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-[#f3c65f]'
+                      : 'bg-[#fbf9f3] hover:bg-[#f4f1e6] text-[#0d3324] border-[#e6e3d8]'
                   }`}
                   style={{ scrollSnapAlign: 'start' }}
                 >
@@ -243,8 +243,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio, compact = false
                     <span
                       className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md font-extrabold ${
                         isSelected
-                          ? 'bg-lime-400/20 text-lime-300'
-                          : 'bg-emerald-100 text-emerald-800'
+                          ? 'bg-[#f3c65f]/20 text-[#f3c65f]'
+                          : 'bg-[#edf7f2] text-[#0d3324]'
                       }`}
                     >
                       {formatearPesoPR(best1RM)}
@@ -267,18 +267,19 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio, compact = false
           aria-labelledby={`${baseId}-tab-ej-${ejercicioActual.id}`}
           className="max-w-xl mx-auto"
         >
-        <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm">
+        <div className="bg-white border border-[#e6e3d8] rounded-3xl overflow-hidden shadow-sm relative">
+          <div className="h-1 xmas-ribbon-bar" aria-hidden="true" />
           {/* CABECERA DEL EJERCICIO ACTIVO */}
-          <div className="px-6 pt-5 pb-2 flex items-center justify-between border-b border-slate-100">
+          <div className="px-6 pt-5 pb-2 flex items-center justify-between border-b border-[#f1efe6]">
             <div>
-              <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-600 font-bold">
+              <span className="text-[10px] font-mono uppercase tracking-widest text-[#b81d2c] font-bold">
                 {ejercicioActual.categoria || ' Levantamiento'}
               </span>
-              <h3 className="text-xl font-black text-slate-900 tracking-tight">
+              <h3 className="text-xl font-display font-black text-[#0d3324] tracking-tight">
                 {ejercicioActual.nombre}
               </h3>
             </div>
-            <span className="text-[11px] font-mono text-slate-400 font-semibold">
+            <span className="text-[11px] font-mono text-[#8f6314] font-semibold">
               Unidad: {unidad}
             </span>
           </div>
@@ -296,11 +297,11 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio, compact = false
                     onClick={() => setSelectedRepTab(repKey)}
                     className={`py-2 px-1 rounded-2xl transition-all cursor-pointer border bg-transparent ${
                       isCurrentRepTab
-                        ? 'border-sky-200 bg-sky-50/40'
-                        : 'border-transparent hover:bg-slate-50'
+                        ? 'border-[#d4a23e]/60 bg-[#fbf6ea]'
+                        : 'border-transparent hover:bg-[#fbf9f3]'
                     }`}
                   >
-                    <div className="text-2xl sm:text-3xl font-black text-zinc-900 tracking-tight leading-none font-sans">
+                    <div className="text-2xl sm:text-3xl font-black text-[#0d3324] tracking-tight leading-none font-sans">
                       {formatearPesoPR(valor)}
                     </div>
                     <div className="text-[10px] sm:text-[11px] font-bold text-slate-400 uppercase tracking-wider mt-2">

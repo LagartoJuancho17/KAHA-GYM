@@ -24,26 +24,26 @@ export const NovedadesList: React.FC<NovedadesListProps> = ({
     switch (category) {
       case 'ARANCELES':
         return {
-          bg: 'bg-emerald-50 text-emerald-800 border-emerald-100',
-          dot: 'bg-emerald-500',
+          bg: 'bg-[#edf7f2] text-[#0d3324] border-[#165239]/25',
+          dot: 'bg-[#165239]',
           label: 'Aranceles y Pagos'
         };
       case 'TURNOS':
         return {
-          bg: 'bg-teal-50 text-teal-800 border-teal-100',
-          dot: 'bg-teal-500',
+          bg: 'bg-[#e8f4ee] text-[#124430] border-[#165239]/25',
+          dot: 'bg-[#1f7a55]',
           label: 'Horarios y Turnos'
         };
       case 'EVENTOS':
         return {
-          bg: 'bg-amber-50 text-amber-800 border-amber-100',
-          dot: 'bg-amber-500',
+          bg: 'bg-[#fbf6ea] text-[#7c5611] border-[#d4a23e]/40',
+          dot: 'bg-[#d4a23e]',
           label: 'Talleres y Eventos'
         };
       default:
         return {
-          bg: 'bg-sky-50 text-sky-800 border-sky-100',
-          dot: 'bg-sky-500',
+          bg: 'bg-[#fdf2f3] text-[#8f1320] border-[#b81d2c]/25',
+          dot: 'bg-[#b81d2c]',
           label: 'Información General'
         };
     }
@@ -51,11 +51,11 @@ export const NovedadesList: React.FC<NovedadesListProps> = ({
 
   if (filteredNovedades.length === 0) {
     return (
-      <div className="text-center py-16 bg-white border border-slate-200 rounded-3xl p-8 max-w-md mx-auto font-sans">
-        <div className="mx-auto w-12 h-12 bg-slate-50 border border-slate-200 text-slate-400 rounded-xl flex items-center justify-center mb-3">
+      <div className="text-center py-16 bg-white border border-[#e6e3d8] rounded-3xl p-8 max-w-md mx-auto font-sans">
+        <div className="mx-auto w-12 h-12 bg-[#fbf9f3] border border-[#e6e3d8] text-[#165239] rounded-xl flex items-center justify-center mb-3">
           <Megaphone className="w-6 h-6" />
         </div>
-        <h3 className="text-slate-800 font-sans font-bold text-sm">No hay novedades registradas</h3>
+        <h3 className="text-[#0d3324] font-sans font-bold text-sm">No hay novedades registradas</h3>
         <p className="text-slate-400 font-sans text-xs mt-1">
           {filterCategory === 'TODAS' 
             ? 'Publica una novedad para mantener informados a tus socios del gimnasio.' 
@@ -73,12 +73,12 @@ export const NovedadesList: React.FC<NovedadesListProps> = ({
           <div 
             key={nov.id} 
             className={`bg-white border rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-sm relative overflow-hidden transition-all hover:shadow-md ${
-              nov.destacado ? 'border-amber-200 ring-2 ring-amber-500/10' : 'border-slate-200'
+              nov.destacado ? 'border-[#d4a23e]/60 ring-2 ring-[#d4a23e]/15' : 'border-[#e6e3d8]'
             }`}
           >
             {nov.destacado && (
-              <div className="absolute top-0 right-0 bg-amber-500 text-white px-2.5 py-0.5 rounded-bl-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1 font-mono">
-                <Star className="w-2.5 h-2.5 fill-white" />
+              <div className="absolute top-0 right-0 bg-[#b81d2c] text-[#f8e6b0] px-2.5 py-0.5 rounded-bl-xl text-[9px] font-black uppercase tracking-widest flex items-center gap-1 font-mono">
+                <Star className="w-2.5 h-2.5 fill-[#f3c65f] text-[#f3c65f]" />
                 Destacado
               </div>
             )}
@@ -95,7 +95,7 @@ export const NovedadesList: React.FC<NovedadesListProps> = ({
                 </span>
               </div>
 
-              <h3 className="font-bold text-slate-900 leading-snug tracking-tight font-sans text-sm md:text-base">
+              <h3 className="font-display font-bold text-[#0d3324] leading-snug tracking-tight text-sm md:text-base">
                 {nov.titulo}
               </h3>
 

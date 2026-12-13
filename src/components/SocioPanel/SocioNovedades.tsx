@@ -140,13 +140,14 @@ export const SocioNovedades: React.FC = () => {
   }, [novedadesFiltradas, filterCategory, buscarText]);
 
   return (
-    <section className="bg-white border border-slate-200 rounded-3xl p-6.5 lg:p-8 shadow-sm space-y-6 animate-fade-in" id="socio-novedades-cartelera">
+    <section className="bg-white border border-[#e6e3d8] rounded-3xl p-6.5 lg:p-8 shadow-sm space-y-6 animate-fade-in relative overflow-hidden" id="socio-novedades-cartelera">
+      <div className="absolute top-0 inset-x-0 h-1 xmas-ribbon-bar" aria-hidden="true" />
       
       {/* HEADER */}
       <div>
-        <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider font-mono flex items-center gap-2 mb-2 pb-3 border-b border-slate-100">
-          <Megaphone className="w-4.5 h-4.5 text-emerald-600 animate-pulse" />
-          CARTELERA OFICIAL DE SOCIOS Y CIRCULARES
+        <h3 className="text-sm font-black text-[#0d3324] uppercase tracking-wider font-mono flex items-center gap-2 mb-2 pb-3 border-b border-[#f1efe6]">
+          <Megaphone className="w-4.5 h-4.5 text-[#b81d2c]" />
+          CARTELERA OFICIAL DE SOCIOS Y CIRCULARES 🎄
         </h3>
         <p className="text-[11px] text-slate-500 font-sans leading-relaxed">
           Mantente informado con las novedades vigentes, reajustes de tarifas, avisos de mantenimiento y anuncios excepcionales publicados por el equipo administrativo.

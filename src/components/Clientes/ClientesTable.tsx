@@ -457,11 +457,11 @@ export const ClientesTable: React.FC<ClientesTableProps> = ({
       </div>
 
       {/* ===== VISTA TABLA (desktop) ===== */}
-      <div className="hidden lg:block bg-white border border-zinc-200 rounded-xl overflow-hidden shadow-xs">
+      <div className="hidden lg:block bg-white border border-[#e6e3d8] rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs min-w-[720px]">
             <thead>
-              <tr className="bg-zinc-50 text-zinc-500 font-sans font-medium uppercase tracking-wider border-b border-zinc-200">
+              <tr className="bg-[#f4f1e6] text-[#0d3324] font-sans font-semibold uppercase tracking-wider border-b border-[#e6e3d8]">
                 <EncabezadoOrdenable campo="APELLIDO">Socio</EncabezadoOrdenable>
                 <th className="p-4">Celular</th>
                 <th className="p-4">Días Fijos Asignados</th>

@@ -6,34 +6,32 @@
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* ===== Identidad ANGYM: verde lima neón ===== */
-  /* `lime` = neón de marca (usar con texto OSCURO sobre fondos lima) */
-  --color-lime-50:  #f7ffe3;
-  --color-lime-100: #ecffbf;
-  --color-lime-200: #dcfd85;
-  --color-lime-300: #c8f63e; /* neón de marca */
-  --color-lime-400: #b4e926;
-  --color-lime-500: #97c91d;
-  --color-lime-600: #76a015;
-  --color-lime-700: #5a7a16;
-  --color-lime-800: #475f16;
-  --color-lime-900: #3b4e17;
-  --color-lime-950: #1e2806;
+  /* ===== Identidad Navideña KAHA: Dorado champán + Verde pino ===== */
+  /* `lime` remapeado a dorado champán cálido para destellos y badges */
+  --color-lime-50:  #fdfaf0;
+  --color-lime-100: #fbf2d4;
+  --color-lime-200: #f7e3a6;
+  --color-lime-300: #f3c65f; /* dorado navideño de marca */
+  --color-lime-400: #e5b347;
+  --color-lime-500: #d4a23e;
+  --color-lime-600: #b8841e;
+  --color-lime-700: #8f6314;
+  --color-lime-800: #6e4b10;
+  --color-lime-900: #55390d;
+  --color-lime-950: #332005;
 
-  /* `emerald` es el acento histórico de toda la app (400+ usos): lo
-     remapeamos a una familia verde-lima LEGIBLE (texto/borde/fondos claros).
-     El pop neón se aplica a mano con `lime-300/400` en los shells. */
-  --color-emerald-50:  #f1fae0;
-  --color-emerald-100: #e3f4c0;
-  --color-emerald-200: #cde892;
-  --color-emerald-300: #b2d65f;
-  --color-emerald-400: #93bd2f;
-  --color-emerald-500: #74a017;
-  --color-emerald-600: #5c7d18;
-  --color-emerald-700: #496217;
-  --color-emerald-800: #3a4e16;
-  --color-emerald-900: #2f3f14;
-  --color-emerald-950: #1b2608;
+  /* `emerald` remapeado a verde pino navideño profundo y legible */
+  --color-emerald-50:  #edf7f2;
+  --color-emerald-100: #d6ede1;
+  --color-emerald-200: #aedbc4;
+  --color-emerald-300: #7ac09f;
+  --color-emerald-400: #45a078;
+  --color-emerald-500: #1f7a55;
+  --color-emerald-600: #165239;
+  --color-emerald-700: #124430;
+  --color-emerald-800: #0f3827;
+  --color-emerald-900: #0d3324;
+  --color-emerald-950: #071e15;
   /* ===== Paleta Edición Navideña KAHA ===== */
   --xmas-pine-deep: #0d3324;
   --xmas-pine: #165239;

@@ -251,14 +251,15 @@ export const AdminPRControl: React.FC = () => {
   return (
     <div className="space-y-6 font-sans select-none" id="admin-pr-control">
       {/* TOP BAR */}
-      <div className="bg-white border border-slate-200 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="bg-white border border-[#e6e3d8] rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative overflow-hidden">
+        <div className="absolute top-0 inset-x-0 h-1 xmas-ribbon-bar" aria-hidden="true" />
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-zinc-900 text-lime-300 flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-11 h-11 rounded-2xl bg-[#0d3324] text-[#f3c65f] border border-[#d4a23e]/40 flex items-center justify-center shrink-0 shadow-xs">
             <Dumbbell className="w-5.5 h-5.5" />
           </div>
           <div>
-            <h2 className="text-base sm:text-lg font-black text-zinc-900 tracking-tight">
-              Control de PRs y WODS
+            <h2 className="text-base sm:text-lg font-display font-black text-[#0d3324] tracking-tight">
+              Control de PRs y WODS <span className="text-[#b81d2c] text-xs font-semibold ml-1">🎄</span>
             </h2>
             <p className="text-xs text-slate-500">
               Visualizá y modificá las marcas de cualquier socio, creá WODS asignados por tiempo o configurá los ejercicios.
@@ -269,7 +270,7 @@ export const AdminPRControl: React.FC = () => {
         <div
           role="tablist"
           aria-label="Secciones de administración de PRs"
-          className="flex flex-wrap items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 self-start sm:self-auto gap-1"
+          className="flex flex-wrap items-center bg-[#f4f1e6] p-1 rounded-2xl border border-[#e6e3d8] self-start sm:self-auto gap-1"
         >
           <button
             type="button"
@@ -279,11 +280,11 @@ export const AdminPRControl: React.FC = () => {
             onClick={() => setSubTab('SOCIOS')}
             className={`relative px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer border-none ${
               subTab === 'SOCIOS'
-                ? 'bg-white text-zinc-900 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-emerald-600'
-                : 'bg-transparent text-slate-600 hover:text-zinc-900'
+                ? 'bg-[#0d3324] text-[#f8e6b0] shadow-xs'
+                : 'bg-transparent text-slate-600 hover:text-[#0d3324]'
             }`}
           >
-            <Users className="w-4 h-4 text-emerald-600" />
+            <Users className={`w-4 h-4 ${subTab === 'SOCIOS' ? 'text-[#f3c65f]' : 'text-[#165239]'}`} />
             <span>PRs por Socio</span>
           </button>
 
@@ -295,11 +296,11 @@ export const AdminPRControl: React.FC = () => {
             onClick={() => setSubTab('RUTINAS')}
             className={`relative px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer border-none ${
               subTab === 'RUTINAS'
-                ? 'bg-white text-zinc-900 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-[#1890ff]'
-                : 'bg-transparent text-slate-600 hover:text-zinc-900'
+                ? 'bg-[#b81d2c] text-white shadow-xs'
+                : 'bg-transparent text-slate-600 hover:text-[#b81d2c]'
             }`}
           >
-            <Timer className="w-4 h-4 text-[#1890ff]" />
+            <Timer className={`w-4 h-4 ${subTab === 'RUTINAS' ? 'text-[#f8e6b0]' : 'text-[#b81d2c]'}`} />
             <span>WODS ({rutinasPR.length})</span>
           </button>
 
@@ -311,11 +312,11 @@ export const AdminPRControl: React.FC = () => {
             onClick={() => setSubTab('CATALOGO')}
             className={`relative px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer border-none ${
               subTab === 'CATALOGO'
-                ? 'bg-white text-zinc-900 shadow-xs after:content-[""] after:absolute after:inset-x-3 after:bottom-0.5 after:border-b-2 after:border-emerald-600'
-                : 'bg-transparent text-slate-600 hover:text-zinc-900'
+                ? 'bg-[#0d3324] text-[#f8e6b0] shadow-xs'
+                : 'bg-transparent text-slate-600 hover:text-[#0d3324]'
             }`}
           >
-            <Settings2 className="w-4 h-4 text-emerald-600" />
+            <Settings2 className={`w-4 h-4 ${subTab === 'CATALOGO' ? 'text-[#f3c65f]' : 'text-[#8f6314]'}`} />
             <span>Ejercicios ({ejerciciosOrdenados.length})</span>
           </button>
         </div>
