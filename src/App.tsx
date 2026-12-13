@@ -17,10 +17,11 @@ import { SocioRegistrationForm } from './components/Auth/SocioRegistrationForm';
 import { AuthorizeClientModal } from './components/Clientes/AuthorizeClientModal';
 import { ControlPresentesModal } from './components/Turnos/ControlPresentesModal';
 import { Footer } from './components/Common/Footer';
+import { ChristmasAtmosphere } from './components/Common/ChristmasAtmosphere';
+import { LogoKahaNavidad } from './components/Common/LogoKahaNavidad';
 import { MensajeMensualReminder } from './components/Notifications/MensajeMensualReminder';
 import { AdminPRControl } from './components/PRs/AdminPRControl';
 import { ProfesoresAdminModal } from './components/Profesores/ProfesoresAdminModal';
-import logoKaha from './assets/logokaha.png';
 
 import { 
   Dribbble, Landmark, LayoutDashboard, Users, CreditCard, 
@@ -34,6 +35,7 @@ type TabID = 'DASHBOARD' | 'CLIENTES' | 'PLANES' | 'TURNOS' | 'PRS' | 'PAGOS' | 
 export default function App() {
   return (
     <GymProvider>
+      <ChristmasAtmosphere />
       <InnerApp />
     </GymProvider>
   );
@@ -387,7 +389,7 @@ function InnerApp() {
   if (rolActivo === 'SOCIO') {
     return (
       <>
-        <div className="min-h-screen bg-slate-50 flex flex-col text-slate-900 font-sans antialiased" id="app-wrapper-socio">
+        <div className="min-h-screen bg-[#f8f7f3] flex flex-col text-slate-900 font-sans antialiased pt-3" id="app-wrapper-socio">
           <RoleSwitcher />
           <div className="flex-1 p-3 sm:p-6 max-w-7xl mx-auto w-full">
             <ErrorBoundary section="el Panel del Socio">
@@ -407,22 +409,22 @@ function InnerApp() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row text-slate-900 font-sans antialiased max-w-full overflow-x-clip" id="app-wrapper">
+    <div className="min-h-screen bg-[#f8f7f3] flex flex-col lg:flex-row text-slate-900 font-sans antialiased max-w-full overflow-x-clip" id="app-wrapper">
       
       {/* MOBILE HEADER BAR */}
-      <div className="lg:hidden bg-white text-slate-800 px-4 py-3 flex items-center justify-between border-b border-slate-200 z-40 sticky top-0 shadow-xs">
-        <div className="flex items-center gap-2">
-          <img src={logoKaha} alt="KAHA GYM" className="w-8 h-8 rounded-xl object-contain shrink-0" />
-          <h1 className="font-display text-zinc-900 font-bold tracking-tight text-sm">
-            KAHA GYM <span className="text-[10px] text-zinc-400 font-semibold block -mt-1 uppercase tracking-widest">
-              {rolActivo === 'PROFESOR' ? 'Panel Profesores' : 'Administración'}
+      <div className="lg:hidden bg-white/95 backdrop-blur-sm text-slate-800 px-4 pt-5 pb-3 flex items-center justify-between border-b border-[#e6e3d8] z-40 sticky top-0 shadow-xs">
+        <div className="flex items-center gap-2.5">
+          <LogoKahaNavidad className="w-8 h-8 rounded-xl object-contain shrink-0" hatClassName="-top-2.5 -right-2 w-6 h-6" />
+          <h1 className="font-display text-[#0d3324] font-bold tracking-tight text-sm">
+            KAHA GYM <span className="text-[10px] text-[#b81d2c] font-semibold block -mt-1 tracking-wide">
+              {rolActivo === 'PROFESOR' ? 'Panel Profesores · Fiestas' : 'Administración · Fiestas'}
             </span>
           </h1>
         </div>
         
         <button 
           onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer"
+          className="p-2 text-slate-500 hover:text-[#0d3324] hover:bg-[#f1efe6] rounded-lg transition-colors cursor-pointer"
           aria-label="Toggle navigation drawer"
         >
           {isSidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -431,7 +433,7 @@ function InnerApp() {
 
       {/* LEFT NAVIGATION SIDEBAR (PERMANENTLY FIXED & STICKY ON DESKTOP) */}
       <aside className={`
-        fixed inset-y-0 left-0 z-40 w-[260px] bg-white text-slate-600 px-4 pb-4 pt-20 lg:pt-4 flex flex-col justify-between border-r border-slate-200 transition-transform duration-300 transform overflow-y-auto
+        fixed inset-y-0 left-0 z-40 w-[260px] bg-white/95 backdrop-blur-sm text-slate-600 px-4 pb-4 pt-20 lg:pt-6 flex flex-col justify-between border-r border-[#e6e3d8] transition-transform duration-300 transform overflow-y-auto
         lg:translate-x-0
         ${isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full lg:translate-x-0'}
       `} id="app-sidebar-nav">
@@ -440,13 +442,13 @@ function InnerApp() {
           {/* Logo / Brand */}
           <div className="mb-1 hidden lg:block px-2">
             <div className="flex items-center gap-2.5">
-              <img src={logoKaha} alt="KAHA GYM" className="w-8 h-8 rounded-xl object-contain shrink-0" />
+              <LogoKahaNavidad className="w-9 h-9 rounded-xl object-contain shrink-0" hatClassName="-top-2.5 -right-2 w-6 h-6" />
               <div>
-                <h1 className="font-display text-zinc-900 text-sm font-bold tracking-tight leading-none" id="sidebar-logo-heading">
+                <h1 className="font-display text-[#0d3324] text-sm font-bold tracking-tight leading-none" id="sidebar-logo-heading">
                   KAHA GYM
                 </h1>
-                <span className="text-zinc-400 text-[9px] font-semibold tracking-widest block uppercase mt-0.5" id="sidebar-logo-subtitle">
-                  {rolActivo === 'PROFESOR' ? 'Panel Profesores' : 'Panel de Control'}
+                <span className="text-[#b81d2c] text-[9.5px] font-semibold tracking-wide block mt-0.5" id="sidebar-logo-subtitle">
+                  {rolActivo === 'PROFESOR' ? 'Panel Profesores · Fiestas' : 'Edición Fiestas'}
                 </span>
               </div>
             </div>
@@ -472,16 +474,16 @@ function InnerApp() {
                   className={`
                     w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-semibold transition-all duration-150 outline-none cursor-pointer
                     ${isSelected
-                      ? 'bg-zinc-900 text-white border border-zinc-900 shadow-sm'
-                      : 'text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 border border-transparent'
+                      ? 'bg-[#0d3324] text-white border border-[#165239] shadow-sm'
+                      : 'text-zinc-600 hover:text-[#0d3324] hover:bg-[#f4f2ea] border border-transparent'
                     }
                   `}
                   id={`tab-btn-sidebar-${item.id.toLowerCase()}`}
                 >
-                  <Icon className={`w-4 h-4 transition-colors shrink-0 ${isSelected ? 'text-lime-300' : 'text-zinc-400'}`} />
+                  <Icon className={`w-4 h-4 transition-colors shrink-0 ${isSelected ? 'text-[#f3c65f]' : 'text-zinc-400'}`} />
                   <span className="flex-1 text-left truncate">{item.label}</span>
                   {pendingCount > 0 && (
-                    <span className="bg-amber-500 text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded-full animate-pulse tracking-wide shadow-sm shrink-0">
+                    <span className="bg-[#b81d2c] text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded-full animate-pulse tracking-wide shadow-sm shrink-0">
                       {pendingCount}
                     </span>
                   )}
@@ -497,10 +499,10 @@ function InnerApp() {
                 setIsSidebarOpen(false);
                 setShowPresentesModal(true);
               }}
-              className="w-full mt-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs hover:shadow transition-all cursor-pointer border border-emerald-500/30 shrink-0"
+              className="w-full mt-1.5 px-3 py-2 rounded-xl bg-[#165239] hover:bg-[#0d3324] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs hover:shadow transition-all cursor-pointer border border-[#d4a23e]/35 shrink-0"
               id="sidebar-presentes-trigger"
             >
-              <UserCheck className="w-4 h-4 text-lime-300 shrink-0" />
+              <UserCheck className="w-4 h-4 text-[#f3c65f] shrink-0" />
               <span>Tomar Presentes</span>
             </button>
           )}
@@ -512,17 +514,24 @@ function InnerApp() {
                 setIsSidebarOpen(false);
                 setShowProfesoresModal(true);
               }}
-              className="w-full px-3 py-2 rounded-xl bg-violet-50 hover:bg-violet-100 text-violet-800 font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer border border-violet-200 shrink-0"
+              className="w-full px-3 py-2 rounded-xl bg-[#fbf6ea] hover:bg-[#f6ecd4] text-[#7c5611] font-bold text-xs flex items-center justify-center gap-2 transition-all cursor-pointer border border-[#d4a23e]/35 shrink-0"
               id="sidebar-profesores-trigger"
             >
-              <Shield className="w-4 h-4 text-violet-600 shrink-0" />
+              <Shield className="w-4 h-4 text-[#b8841e] shrink-0" />
               <span>Gestionar Profesores</span>
             </button>
           )}
         </div>
 
         {/* LOGGED CONTEXT CARD (Dynamic Google user) */}
-        <div className="pt-2.5 border-t border-slate-200 mt-2 flex flex-col gap-2 shrink-0" id="sidebar-user-context-card">
+        <div className="pt-2.5 border-t border-[#e6e3d8] mt-2 flex flex-col gap-2 shrink-0" id="sidebar-user-context-card">
+          <div className="rounded-xl bg-gradient-to-r from-[#0d3324] via-[#165239] to-[#0d3324] px-3 py-2 text-white border border-[#d4a23e]/30 flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10.5px] font-bold text-[#f8e6b0] leading-tight truncate">Felices Fiestas</p>
+              <p className="text-[9.5px] text-emerald-100/80 leading-tight truncate">Diciembre en KAHA</p>
+            </div>
+            <span className="text-sm shrink-0" aria-hidden="true">🎄</span>
+          </div>
           <div className="flex items-center gap-2">
             {googleUser?.picture ? (
               <img 
@@ -576,15 +585,17 @@ function InnerApp() {
         {/* Floating Top Header: DB switcher & Roles */}
         <RoleSwitcher />
 
-        {/* GEOMETRIC THEMED SUB-HEADER (Matching the clean header element) */}
-        <header className="bg-white/98 backdrop-blur-md border-b border-slate-200 px-3 sm:px-6 py-2 sm:py-3.5 flex flex-row items-center justify-between gap-2 sm:gap-3 shadow-xs lg:sticky lg:top-0 z-30" id="sub-header-container">
-          <div className="min-w-0 flex-1 flex items-center gap-2">
-            <img src={logoKaha} alt="KAHA GYM Logo" className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shrink-0 hidden sm:block shadow-2xs" />
+        {/* GEOMETRIC THEMED SUB-HEADER (Edición Navideña) */}
+        <header className="bg-white/95 backdrop-blur-md border-b border-[#e6e3d8] px-3 sm:px-6 pt-3.5 pb-2.5 sm:pt-4 sm:pb-3.5 flex flex-row items-center justify-between gap-2 sm:gap-3 shadow-xs lg:sticky lg:top-0 z-30" id="sub-header-container">
+          <div className="min-w-0 flex-1 flex items-center gap-2.5">
+            <span className="hidden sm:inline-flex shrink-0">
+              <LogoKahaNavidad className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg object-contain shadow-2xs" hatClassName="-top-2 -right-1.5 w-5 h-5" alt="KAHA GYM Logo" />
+            </span>
             <div className="min-w-0">
-              <span className="text-[9px] sm:text-[10px] text-slate-400 font-bold uppercase tracking-widest block font-mono leading-none mb-0.5">
-                {rolActivo === 'PROFESOR' ? 'PANEL PROFESOR' : rolActivo === 'OPERADOR' ? 'OPERADOR' : 'ENTORNO SEGURO'}
+              <span className="text-[9px] sm:text-[10px] text-[#165239] font-bold uppercase tracking-widest block font-mono leading-none mb-0.5">
+                {rolActivo === 'PROFESOR' ? 'PANEL PROFESOR · FIESTAS' : rolActivo === 'OPERADOR' ? 'OPERADOR · FIESTAS' : 'KAHA · EDICIÓN FIESTAS'}
               </span>
-              <span className="font-display text-xs sm:text-lg font-bold text-zinc-900 flex items-center gap-1.5 tracking-tight truncate leading-tight" id="current-tab-label-header">
+              <span className="font-display text-xs sm:text-lg font-bold text-[#0d3324] flex items-center gap-1.5 tracking-tight truncate leading-tight" id="current-tab-label-header">
                 {currentTab.desc}
               </span>
             </div>

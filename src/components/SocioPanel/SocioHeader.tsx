@@ -3,7 +3,7 @@ import React, { useRef, useEffect } from 'react';
 import { useGym } from '../../GymContext';
 import { Cliente } from '../../types';
 import { Menu, Sparkles, Home, User, CalendarDays, Receipt, Megaphone, ChevronDown, LogOut, Shield, X, Barcode, Info, Bell, Dumbbell } from 'lucide-react';
-import logoKaha from '../../assets/logokaha.png';
+import { LogoKahaNavidad } from '../Common/LogoKahaNavidad';
 
 interface SocioHeaderProps {
   activeTabSection: 'HOME' | 'PERFIL' | 'RESERVAS' | 'PAGOS' | 'NOVEDADES' | 'PRS';
@@ -46,26 +46,26 @@ export const SocioHeader: React.FC<SocioHeaderProps> = ({
 
   return (
     <>
-      {/* SaaS WEBAPP TOP NAVIGATION HEADER (Navbar Web) */}
-      <header className="bg-white rounded-2xl border border-slate-200 px-6 py-4 flex flex-row items-center justify-between gap-4 shadow-sm relative z-30" id="socio-navbar">
+      {/* SaaS WEBAPP TOP NAVIGATION HEADER (Navbar Web - Edición Fiestas) */}
+      <header className="bg-white/95 backdrop-blur-sm rounded-2xl border border-[#e6e3d8] px-6 py-4 flex flex-row items-center justify-between gap-4 shadow-sm relative z-30 overflow-visible" id="socio-navbar">
         <div className="flex items-center gap-3">
           {/* Menu button */}
           <button
             onClick={() => setDrawerOpen(true)}
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-all cursor-pointer border-none bg-transparent"
+            className="p-2 text-slate-600 hover:text-[#0d3324] hover:bg-[#f4f2ea] rounded-xl transition-all cursor-pointer border-none bg-transparent"
             aria-label="Abrir menú de navegación"
             id="socio-hamburger-menu"
           >
-            <Menu className="w-5.5 h-5.5 text-slate-700" />
+            <Menu className="w-5.5 h-5.5 text-[#0d3324]" />
           </button>
 
-          <img src={logoKaha} alt="KAHA GYM Logo" className="w-9 h-9 rounded-xl object-contain drop-shadow-xs shrink-0" />
+          <LogoKahaNavidad className="w-9 h-9 rounded-xl object-contain drop-shadow-xs shrink-0" hatClassName="-top-2.5 -right-2 w-6 h-6" alt="KAHA GYM Logo" />
           <div className="hidden sm:block">
             <div className="flex items-center gap-1.5">
-              <h1 className="text-sm font-black text-slate-800 tracking-wider uppercase">KAHA Portal</h1>
-              <span className="text-[8px] bg-emerald-50 text-emerald-800 border border-emerald-100 font-mono font-bold px-1.5 py-0.2 rounded-md">PASS ACTIVE</span>
+              <h1 className="text-sm font-black text-[#0d3324] tracking-wider uppercase">KAHA Portal</h1>
+              <span className="text-[9px] bg-[#0d3324] text-[#f8e6b0] border border-[#d4a23e]/40 font-semibold px-2 py-0.5 rounded-full">🎄 Fiestas</span>
             </div>
-            <p className="text-[9px] text-slate-400 font-mono -mt-0.5 uppercase tracking-widest hidden sm:block">Servicio Web de Autogestión</p>
+            <p className="text-[9.5px] text-[#b81d2c]/85 font-medium -mt-0.5 hidden sm:block">Felices Fiestas · Autogestión</p>
           </div>
         </div>
 
@@ -266,10 +266,10 @@ export const SocioHeader: React.FC<SocioHeaderProps> = ({
           >
             <div className="flex items-center justify-between pb-4 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <img src={logoKaha} alt="KAHA GYM Logo" className="w-8.5 h-8.5 rounded-lg object-contain shrink-0" />
+                <LogoKahaNavidad className="w-8.5 h-8.5 rounded-lg object-contain shrink-0" hatClassName="-top-2 -right-1.5 w-5.5 h-5.5" alt="KAHA GYM Logo" />
                 <div>
-                  <h3 className="text-xs font-black text-slate-900 uppercase tracking-wider">KAHA Menú</h3>
-                  <span className="text-[8px] text-slate-400 font-mono uppercase tracking-widest block -mt-0.5">Socio Autogestión</span>
+                  <h3 className="text-xs font-black text-[#0d3324] uppercase tracking-wider">KAHA Menú</h3>
+                  <span className="text-[8.5px] text-[#b81d2c] font-semibold block -mt-0.5">Felices Fiestas 🎄</span>
                 </div>
               </div>
 

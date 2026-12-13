@@ -1,27 +1,28 @@
 // src/components/Common/Footer.tsx
 import React from 'react';
 import { MapPin } from 'lucide-react';
-import logoKaha from '../../assets/logokaha.png';
+import { LogoKahaNavidad } from './LogoKahaNavidad';
 
 export const Footer: React.FC = () => {
   return (
-    <footer className="mt-12 pt-6 pb-20 lg:pb-8 border-t border-slate-200 text-slate-500 font-sans text-xs" id="kaha-site-footer">
+    <footer className="mt-12 pt-6 pb-20 lg:pb-8 border-t border-[#e6e3d8] text-slate-500 font-sans text-xs relative" id="kaha-site-footer">
+      <div className="absolute top-0 inset-x-0 h-[2px] xmas-ribbon-bar opacity-70" aria-hidden="true" />
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 px-4">
         <a
           href="https://maps.app.goo.gl/H7dHcgqtfwbygpEY6"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center gap-3 text-slate-700 hover:text-slate-900 font-medium text-center sm:text-left group transition-all cursor-pointer"
+          className="flex items-center gap-3 text-slate-700 hover:text-[#0d3324] font-medium text-center sm:text-left group transition-all cursor-pointer"
           title="Abrir en Google Maps"
           id="footer-maps-link"
         >
-          <img src={logoKaha} alt="KAHA GYM Logo" className="w-8 h-8 rounded-xl object-contain shrink-0 shadow-xs group-hover:scale-105 transition-transform" />
+          <LogoKahaNavidad className="w-8 h-8 rounded-xl object-contain shrink-0 shadow-xs group-hover:scale-105 transition-transform" hatClassName="-top-2 -right-1.5 w-5 h-5" alt="KAHA GYM Logo" />
           <div>
-            <span className="font-bold text-slate-900 block leading-tight group-hover:text-emerald-700 transition-colors flex items-center gap-1.5">
+            <span className="font-bold text-[#0d3324] block leading-tight group-hover:text-[#165239] transition-colors flex items-center gap-1.5">
               KAHA GYM — Sede Principal
-              <MapPin className="w-3.5 h-3.5 text-rose-500 inline shrink-0" />
+              <MapPin className="w-3.5 h-3.5 text-[#b81d2c] inline shrink-0" />
             </span>
-            <span className="text-[11px] text-slate-500 font-mono group-hover:underline">Dirección: Ramón L. Falcón 5330, CABA</span>
+            <span className="text-[11px] text-slate-500 font-mono group-hover:underline">Ramón L. Falcón 5330, CABA · ¡Felices Fiestas! 🎄</span>
           </div>
         </a>
 

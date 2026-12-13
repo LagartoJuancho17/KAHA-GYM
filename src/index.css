@@ -34,15 +34,25 @@
   --color-emerald-800: #3a4e16;
   --color-emerald-900: #2f3f14;
   --color-emerald-950: #1b2608;
+  /* ===== Paleta Edición Navideña KAHA ===== */
+  --xmas-pine-deep: #0d3324;
+  --xmas-pine: #165239;
+  --xmas-crimson: #b81d2c;
+  --xmas-gold: #d4a23e;
+  --xmas-snow: #f8f7f3;
 }
 
-/* Custom styles matching ANGYM Design Theme */
+/* Custom styles matching ANGYM + KAHA Edición Navideña */
 html, body {
   max-width: 100%;
 }
 
 body {
-  background-color: #f4f4f2;
+  background-color: #f8f7f3;
+  background-image:
+    radial-gradient(circle at 12% 0%, rgba(22, 82, 57, 0.06), transparent 36%),
+    radial-gradient(circle at 88% 4%, rgba(184, 29, 44, 0.045), transparent 32%),
+    radial-gradient(circle at 50% 100%, rgba(212, 162, 62, 0.05), transparent 40%);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #18181b;
 }
@@ -115,16 +125,16 @@ h1, h2, h3, h4 {
 
 .kpi-card-theme {
   background: #ffffff;
-  border: 1px solid #e7e7e4;
+  border: 1px solid #e6e3d8;
   border-radius: 1.25rem;
   padding: 1.25rem;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  box-shadow: 0 1px 2px 0 rgba(13, 51, 36, 0.03);
 }
 
 .kpi-card-theme:hover {
-  border-color: #18181b;
-  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.12);
+  border-color: #165239;
+  box-shadow: 0 10px 24px -10px rgba(13, 51, 36, 0.16), 0 0 0 1px rgba(212, 162, 62, 0.22);
   transform: translateY(-2px);
 }
 
@@ -262,5 +272,60 @@ h1, h2, h3, h4 {
     text-overflow: ellipsis;
     white-space: nowrap;
     max-width: 80px;
+  }
+}
+
+/* ===== Animaciones Edición Navideña KAHA ===== */
+@keyframes xmasTwinkleHalo {
+  0%, 100% { opacity: 0.28; }
+  50% { opacity: 0.72; }
+}
+
+@keyframes xmasTwinkleCore {
+  0%, 100% { opacity: 0.78; }
+  50% { opacity: 1; }
+}
+
+@keyframes xmasSnowFall {
+  0% {
+    transform: translate3d(0, -12vh, 0);
+  }
+  50% {
+    transform: translate3d(var(--xmas-sway, 18px), 52vh, 0);
+  }
+  100% {
+    transform: translate3d(0, 112vh, 0);
+  }
+}
+
+.xmas-bulb-halo {
+  animation: xmasTwinkleHalo 3.6s ease-in-out infinite;
+}
+
+.xmas-bulb-core {
+  animation: xmasTwinkleCore 3.6s ease-in-out infinite;
+}
+
+.xmas-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.96) 0%, rgba(212, 162, 62, 0.25) 75%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: 0 0 6px rgba(13, 51, 36, 0.12);
+  will-change: transform;
+  animation-name: xmasSnowFall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.xmas-ribbon-bar {
+  background: linear-gradient(90deg, #0d3324 0%, #165239 28%, #d4a23e 50%, #b81d2c 76%, #0d3324 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-bulb-halo,
+  .xmas-bulb-core,
+  .xmas-snowflake {
+    animation: none !important;
   }
 }

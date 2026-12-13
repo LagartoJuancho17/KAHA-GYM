@@ -2,7 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { useGym } from '../../GymContext';
 import { Mail, ArrowRight, AlertCircle, ShieldCheck, Lock, ChevronLeft, Eye, EyeOff } from 'lucide-react';
-import logoKaha from '../../assets/logokaha.png';
+import { LogoKahaNavidad } from '../Common/LogoKahaNavidad';
 
 // Decodes Google's credential JWT securely on the client-side
 function decodeJwt(token: string) {
@@ -131,26 +131,38 @@ export const GoogleSignIn: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans text-xs select-none relative" id="google-signin-wrapper">
+    <div className="min-h-screen bg-[#f8f7f3] flex items-center justify-center p-4 pt-10 font-sans text-xs select-none relative overflow-hidden" id="google-signin-wrapper">
       
-      {/* Soft background radial glows */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(16,185,129,0.12),transparent_70%)] pointer-events-none"></div>
+      {/* Warm pine + champagne gold + crimson festive radial glows */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(22,82,57,0.13),transparent_62%),radial-gradient(circle_at_82%_18%,rgba(184,29,44,0.08),transparent_42%),radial-gradient(circle_at_18%_82%,rgba(212,162,62,0.12),transparent_48%)] pointer-events-none"></div>
 
-      {/* CARD WITH GREEN EMERALD GLOW */}
-      <div className="w-full max-w-md bg-white border border-emerald-500/30 rounded-3xl p-8 shadow-[0_0_50px_rgba(16,185,129,0.18)] ring-1 ring-emerald-500/20 relative z-10 space-y-6 animate-scale-in">
+      {/* FESTIVE FROSTED CARD */}
+      <div className="w-full max-w-md bg-white/95 backdrop-blur-sm border border-[#165239]/25 rounded-3xl p-8 shadow-[0_20px_60px_-15px_rgba(13,51,36,0.18)] ring-1 ring-[#d4a23e]/25 relative z-10 space-y-6 animate-scale-in overflow-hidden">
         
-        {/* BRAND HEADER WITH WHITE BACKGROUND LOGO */}
-        <div className="text-center space-y-3">
-          <div className="flex flex-col justify-center items-center gap-3">
-            <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200/90 shadow-md p-2.5 flex items-center justify-center ring-4 ring-emerald-500/10">
-              <img src={logoKaha} alt="KAHA GYM Logo" className="w-full h-full object-contain" />
+        {/* Top festive ribbon accent */}
+        <div className="absolute top-0 inset-x-0 h-1.5 xmas-ribbon-bar" aria-hidden="true" />
+
+        {/* BRAND HEADER WITH SANTA HAT LOGO */}
+        <div className="text-center space-y-3 pt-1">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0d3324] text-[#f8e6b0] text-[10.5px] font-semibold tracking-wide border border-[#d4a23e]/40 shadow-xs">
+            <span aria-hidden="true">🎄</span>
+            <span>Felices Fiestas en KAHA</span>
+          </div>
+
+          <div className="flex flex-col justify-center items-center gap-3 pt-1">
+            <div className="w-18 h-18 rounded-2xl bg-white border border-[#e6e3d8] shadow-md p-2.5 flex items-center justify-center ring-4 ring-[#165239]/10">
+              <LogoKahaNavidad
+                className="w-full h-full object-contain"
+                hatClassName="-top-4 -right-3.5 w-9 h-9"
+                alt="KAHA GYM Logo"
+              />
             </div>
             <div className="text-center space-y-0.5">
-              <h1 className="font-display text-2xl font-black text-zinc-900 tracking-tight">
+              <h1 className="font-display text-2xl font-black text-[#0d3324] tracking-tight">
                 KAHA GYM
               </h1>
-              <p className="text-emerald-600 text-[10px] uppercase font-mono tracking-widest font-bold">
-                Gestión Integral de Gimnasio
+              <p className="text-[#b81d2c] text-[10.5px] font-semibold tracking-wide">
+                Gestión Integral · Edición Diciembre
               </p>
             </div>
           </div>
