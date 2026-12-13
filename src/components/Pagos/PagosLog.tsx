@@ -433,20 +433,20 @@ export const PagosLog: React.FC<PagosLogProps> = ({ showAddPagoModal, setShowAdd
       <div className="flex flex-col gap-3" id="pagos-header">
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
           <div className="min-w-0">
-            <h2 className="text-2xl font-display font-bold tracking-tight text-[#0d3324]">Economía</h2>
+            <h2 className="text-2xl font-display font-bold tracking-tight text-[#14532d]">Economía</h2>
             <p className="text-zinc-500 font-sans text-sm font-medium">
-              Ingresos, egresos, liquidación y balance general · <span className="text-[#b81d2c] font-semibold">Edición Fiestas 🎄</span>
+              Ingresos, egresos, liquidación y balance general · <span className="text-[#c81e1e] font-semibold">Edición Fiestas 🎄</span>
             </p>
           </div>
 
           {/* SUB-TABS (Grid on mobile for 100% width distribution) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 bg-[#f4f1e6] p-1 rounded-xl border border-[#e6e3d8] gap-1 w-full sm:w-auto">
+          <div className="grid grid-cols-2 sm:grid-cols-4 bg-white p-1 rounded-xl border border-slate-200 gap-1 w-full sm:w-auto shadow-2xs">
             {([['INGRESOS', 'Ingresos'], ['EGRESOS', 'Egresos'], ['LIQUIDACION', 'Liquidación'], ['BALANCE', 'Balance']] as [SubTab, string][]).map(([key, label]) => (
               <button
                 key={key}
                 onClick={() => setActiveSubTab(key)}
                 className={`py-2 px-2 text-center rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer border-none truncate ${
-                  activeSubTab === key ? 'bg-[#0d3324] text-[#f8e6b0] shadow-sm font-bold' : 'bg-transparent text-zinc-600 hover:text-[#0d3324]'
+                  activeSubTab === key ? 'bg-[#14532d] text-white shadow-sm font-bold' : 'bg-transparent text-zinc-600 hover:text-[#14532d] hover:bg-[#f0fdf4]'
                 }`}
               >
                 {label}
@@ -461,50 +461,50 @@ export const PagosLog: React.FC<PagosLogProps> = ({ showAddPagoModal, setShowAdd
         <div className="space-y-5">
           {/* KPIs: 1 col on mobile, 3 cols on desktop */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-5" id="comparative-financial-kpis">
-            <div className="bg-gradient-to-br from-[#0d3324] to-[#165239] border border-[#d4a23e]/35 p-4 sm:p-5 rounded-2xl flex items-center justify-between text-xs font-sans text-white shadow-sm relative overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1 xmas-ribbon-bar" aria-hidden="true" />
+            <div className="bg-gradient-to-br from-[#14532d] to-[#15803d] border border-[#14532d] p-4 sm:p-5 rounded-2xl flex items-center justify-between text-xs font-sans text-white shadow-sm relative overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-1.5 xmas-ribbon-bar" aria-hidden="true" />
               <div className="min-w-0">
-                <span className="text-[#f8e6b0]/85 text-[10px] font-bold uppercase tracking-wider block">Facturado Mes</span>
+                <span className="text-white/85 text-[10px] font-bold uppercase tracking-wider block">Facturado Mes</span>
                 <div className="flex items-center gap-2 mt-1">
-                  <div className="text-2xl font-mono font-bold text-[#f3c65f] truncate">
+                  <div className="text-2xl font-mono font-bold text-white truncate">
                     {mostrarBalance ? `$${comparativaFinanciera.esteMes.toLocaleString('es-AR')}` : '$ •••••••'}
                   </div>
                   <button
                     type="button"
                     onClick={handleToggleBalance}
-                    className="p-1 rounded-lg text-[#f8e6b0]/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent"
+                    className="p-1 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent"
                     title={mostrarBalance ? "Ocultar balance" : "Mostrar balance"}
                   >
                     {mostrarBalance ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                   </button>
                 </div>
               </div>
-              <div className="p-2.5 bg-[#f3c65f] text-[#0d3324] rounded-xl shrink-0 shadow-xs"><DollarSign className="w-5 h-5" /></div>
+              <div className="p-2.5 bg-[#c81e1e] text-white border border-white/30 rounded-xl shrink-0 shadow-xs"><DollarSign className="w-5 h-5" /></div>
             </div>
 
-            <div className="bg-white border border-[#e6e3d8] p-4 sm:p-5 rounded-2xl flex items-center justify-between text-xs font-sans shadow-2xs">
+            <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl flex items-center justify-between text-xs font-sans shadow-2xs">
               <div className="min-w-0">
-                <span className="text-[#8f6314] text-[10px] font-bold uppercase tracking-wider block truncate">Mes Anterior ({comparativaFinanciera.mesAnteriorLabel})</span>
-                <div className="text-2xl font-mono font-bold text-[#0d3324] mt-1 truncate">
+                <span className="text-[#c81e1e] text-[10px] font-bold uppercase tracking-wider block truncate">Mes Anterior ({comparativaFinanciera.mesAnteriorLabel})</span>
+                <div className="text-2xl font-mono font-bold text-[#14532d] mt-1 truncate">
                   {mostrarBalance ? `$${comparativaFinanciera.mesAnterior.toLocaleString('es-AR')}` : '$ •••••••'}
                 </div>
               </div>
-              <div className="p-2.5 bg-[#fbf6ea] text-[#b8841e] rounded-xl shrink-0"><DollarSign className="w-5 h-5" /></div>
+              <div className="p-2.5 bg-[#fef2f2] text-[#c81e1e] rounded-xl shrink-0"><DollarSign className="w-5 h-5" /></div>
             </div>
 
-            <div className="bg-white border border-[#e6e3d8] p-4 sm:p-5 rounded-2xl flex items-center justify-between text-xs font-sans shadow-2xs">
+            <div className="bg-white border border-slate-200 p-4 sm:p-5 rounded-2xl flex items-center justify-between text-xs font-sans shadow-2xs">
               <div className="min-w-0">
-                <span className="text-[#165239] text-[10px] font-bold uppercase tracking-wider block">Evolución de Tendencia</span>
+                <span className="text-[#15803d] text-[10px] font-bold uppercase tracking-wider block">Evolución de Tendencia</span>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className={`text-2xl font-mono font-bold block ${comparativaFinanciera.diferencia >= 0 ? 'text-[#165239]' : 'text-[#b81d2c]'}`}>
+                  <span className={`text-2xl font-mono font-bold block ${comparativaFinanciera.diferencia >= 0 ? 'text-[#15803d]' : 'text-[#c81e1e]'}`}>
                     {comparativaFinanciera.porcent >= 0 ? '+' : ''}{comparativaFinanciera.porcent}%
                   </span>
-                  <span className="text-[10px] bg-[#fbf9f3] px-2 py-0.5 rounded border border-[#e6e3d8] font-mono text-zinc-600 truncate">
+                  <span className="text-[10px] bg-slate-50 px-2 py-0.5 rounded border border-slate-200 font-mono text-zinc-600 truncate">
                     {mostrarBalance ? `$${comparativaFinanciera.diferencia.toLocaleString('es-AR')}` : '$ ••••••'}
                   </span>
                 </div>
               </div>
-              <div className={`p-2.5 rounded-xl shrink-0 ${comparativaFinanciera.diferencia >= 0 ? 'bg-[#edf7f2] text-[#165239]' : 'bg-[#fdf2f3] text-[#b81d2c]'}`}>
+              <div className={`p-2.5 rounded-xl shrink-0 ${comparativaFinanciera.diferencia >= 0 ? 'bg-[#f0fdf4] text-[#15803d]' : 'bg-[#fef2f2] text-[#c81e1e]'}`}>
                 {comparativaFinanciera.diferencia >= 0 ? <ArrowUpRight className="w-5 h-5" /> : <ArrowDownRight className="w-5 h-5" />}
               </div>
             </div>

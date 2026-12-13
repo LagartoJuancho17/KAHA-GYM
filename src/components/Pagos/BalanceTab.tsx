@@ -192,16 +192,16 @@ export const BalanceTab: React.FC<BalanceTabProps> = ({ mostrarBalance, onToggle
   return (
     <div className="space-y-6" id="balance-tab-content">
       {/* BARRA SUPERIOR: SELECTOR DE MES, COMPARATIVAS Y EXPORTACIÓN */}
-      <div className="bg-white border border-[#e6e3d8] rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
+      <div className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
         <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-[#165239] uppercase tracking-wider">
-            <Calendar className="w-4 h-4 text-[#b81d2c]" />
+          <div className="flex items-center gap-1.5 text-xs font-bold text-[#15803d] uppercase tracking-wider">
+            <Calendar className="w-4 h-4 text-[#c81e1e]" />
             <span>Período:</span>
           </div>
           <select 
             value={mesSeleccionado}
             onChange={e => setMesSeleccionado(e.target.value)}
-            className="border border-[#e6e3d8] rounded-xl px-3 py-1.5 text-xs font-bold text-[#0d3324] bg-[#fbf9f3] outline-hidden focus:border-[#165239] cursor-pointer shadow-2xs"
+            className="border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-bold text-[#14532d] bg-[#f8faf8] outline-hidden focus:border-[#15803d] cursor-pointer shadow-2xs"
           >
             {mesesOpciones.map(m => (
               <option key={m.value} value={m.value}>{m.label}</option>
@@ -212,7 +212,7 @@ export const BalanceTab: React.FC<BalanceTabProps> = ({ mostrarBalance, onToggle
           {mesSeleccionado !== hoyArgentina().slice(0, 7) && (
             <button
               onClick={() => setMesSeleccionado(hoyArgentina().slice(0, 7))}
-              className="text-[11px] font-semibold text-[#8f1320] hover:text-[#b81d2c] bg-[#fdf2f3] border border-[#b81d2c]/25 px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
+              className="text-[11px] font-semibold text-[#991b1b] hover:text-[#c81e1e] bg-[#fef2f2] border border-[#fecaca] px-2.5 py-1 rounded-lg transition-colors cursor-pointer"
             >
               Ir a Mes Actual
             </button>
@@ -222,10 +222,10 @@ export const BalanceTab: React.FC<BalanceTabProps> = ({ mostrarBalance, onToggle
           <button
             type="button"
             onClick={onToggleBalance}
-            className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-[#e6e3d8] bg-white text-[#0d3324] hover:bg-[#fbf9f3] transition-colors cursor-pointer shadow-2xs"
+            className="flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-[#14532d] hover:bg-[#f0fdf4] transition-colors cursor-pointer shadow-2xs"
             title={mostrarBalance ? "Ocultar montos numéricos" : "Mostrar montos"}
           >
-            {mostrarBalance ? <Eye className="w-4 h-4 text-[#165239]" /> : <EyeOff className="w-4 h-4 text-zinc-400" />}
+            {mostrarBalance ? <Eye className="w-4 h-4 text-[#15803d]" /> : <EyeOff className="w-4 h-4 text-zinc-400" />}
             <span className="hidden sm:inline">{mostrarBalance ? 'Ocultar Cifras' : 'Mostrar Cifras'}</span>
           </button>
         </div>
@@ -237,12 +237,12 @@ export const BalanceTab: React.FC<BalanceTabProps> = ({ mostrarBalance, onToggle
             onClick={handleCopiarWhatsApp}
             className={`flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer border ${
               copiado 
-                ? 'bg-[#0d3324] text-[#f8e6b0] border-[#0d3324]' 
-                : 'bg-[#edf7f2] text-[#0d3324] border-[#165239]/30 hover:bg-[#d6ede1]'
+                ? 'bg-[#14532d] text-white border-[#14532d]' 
+                : 'bg-[#f0fdf4] text-[#14532d] border-[#bbf7d0] hover:bg-[#dcfce7]'
             }`}
             title="Copia al portapapeles un resumen formateado para compartir con los socios en WhatsApp"
           >
-            {copiado ? <Check className="w-4 h-4 text-[#f3c65f]" /> : <Share2 className="w-4 h-4 text-[#165239]" />}
+            {copiado ? <Check className="w-4 h-4 text-white" /> : <Share2 className="w-4 h-4 text-[#15803d]" />}
             <span>{copiado ? '¡Copiado para WhatsApp!' : 'Copiar para WhatsApp'}</span>
           </button>
 
@@ -251,12 +251,12 @@ export const BalanceTab: React.FC<BalanceTabProps> = ({ mostrarBalance, onToggle
             onClick={handleCopiarIA}
             className={`flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer border ${
               copiadoIA 
-                ? 'bg-[#b81d2c] text-white border-[#b81d2c]' 
-                : 'bg-[#fdf2f3] text-[#8f1320] border-[#b81d2c]/30 hover:bg-[#fae2e4]'
+                ? 'bg-[#c81e1e] text-white border-[#c81e1e]' 
+                : 'bg-[#fef2f2] text-[#991b1b] border-[#fecaca] hover:bg-[#fee2e2]'
             }`}
             title="Copia al portapapeles un informe financiero y operativo exhaustivo listo para pegar en ChatGPT, Gemini o Claude"
           >
-            {copiadoIA ? <Check className="w-4 h-4 text-white" /> : <Sparkles className="w-4 h-4 text-[#b81d2c]" />}
+            {copiadoIA ? <Check className="w-4 h-4 text-white" /> : <Sparkles className="w-4 h-4 text-[#c81e1e]" />}
             <span>{copiadoIA ? '¡Copiado para IA!' : 'Copiar Resumen para IA'}</span>
           </button>
 
@@ -264,10 +264,10 @@ export const BalanceTab: React.FC<BalanceTabProps> = ({ mostrarBalance, onToggle
           {tienePermisoRulo && (
             <button
               onClick={() => setModalFacturacionOpen(true)}
-              className="flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer border bg-[#fbf6ea] text-[#7c5611] border-[#d4a23e]/45 hover:bg-[#f6ecd4]"
+              className="flex items-center justify-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer border bg-white text-[#14532d] border-slate-200 hover:bg-[#f0fdf4] hover:border-[#15803d]/40"
               title="Abrir panel de facturación AFIP para transferencias a Rulo y sincronizar con Google Sheets"
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#b8841e]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#15803d]" />
               <span>Facturación Rulo (AFIP)</span>
             </button>
           )}

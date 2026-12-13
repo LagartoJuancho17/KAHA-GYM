@@ -41,28 +41,28 @@ const ESTILOS_ZONA: Record<
   { card: string; pct: string; peso: string; reps: string }
 > = {
   CALENTAMIENTO: {
-    card: 'bg-[#f4faf6] border-[#d2e7da]',
-    pct: 'text-[#165239]',
-    peso: 'text-[#0d3324]',
-    reps: 'text-[#165239]/75'
+    card: 'bg-[#f0fdf4] border-[#bbf7d0]',
+    pct: 'text-[#15803d]',
+    peso: 'text-[#14532d]',
+    reps: 'text-[#15803d]/80'
   },
   TECNICA: {
-    card: 'bg-white border-[#e6e3d8]',
+    card: 'bg-white border-slate-200',
     pct: 'text-slate-500',
-    peso: 'text-[#0d3324]',
+    peso: 'text-[#14532d]',
     reps: 'text-slate-400'
   },
   FUERZA: {
-    card: 'bg-[#fdf8ec] border-[#e8cfa0]',
-    pct: 'text-[#8f6314]',
-    peso: 'text-[#0d3324]',
-    reps: 'text-[#8f6314]/80'
+    card: 'bg-[#dcfce7] border-[#86efac]',
+    pct: 'text-[#14532d]',
+    peso: 'text-[#14532d]',
+    reps: 'text-[#166534]'
   },
   MAXIMO: {
-    card: 'bg-[#fef3f3] border-[#f0c2c7]',
-    pct: 'text-[#b81d2c]',
-    peso: 'text-[#7c111c]',
-    reps: 'text-[#b81d2c]/80'
+    card: 'bg-[#fef2f2] border-[#fecaca]',
+    pct: 'text-[#c81e1e]',
+    peso: 'text-[#991b1b]',
+    reps: 'text-[#c81e1e]/85'
   }
 };
 
@@ -191,18 +191,18 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
   return (
     <div className="space-y-4 font-sans select-none" id="socio-pr-view">
       {/* HEADER Y SELECTOR DE EJERCICIOS */}
-      <div className="bg-white border border-[#e6e3d8] rounded-3xl p-4 sm:p-5 shadow-xs">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-[#f1efe6]">
+      <div className="bg-white border border-slate-200 rounded-3xl p-4 sm:p-5 shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-[#0d3324] border border-[#d4a23e]/40 flex items-center justify-center text-[#f3c65f] shrink-0">
+            <div className="w-9 h-9 rounded-2xl bg-[#14532d] border border-[#15803d] flex items-center justify-center text-white shrink-0">
               <Dumbbell className="w-5 h-5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm sm:text-base font-display font-black text-[#0d3324] tracking-tight">
+                <h2 className="text-sm sm:text-base font-display font-black text-[#14532d] tracking-tight">
                   Mis PRs · Marcas y WODS
                 </h2>
-                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#f4f1e6] text-[#8f6314] uppercase">
+                <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-full bg-[#fef2f2] text-[#c81e1e] border border-[#fecaca] uppercase">
                   {unidad.toUpperCase()}
                 </span>
               </div>
@@ -217,7 +217,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
           <div
             role="tablist"
             aria-label="Modo de PRs del socio"
-            className="flex items-center bg-[#f4f1e6] p-1 rounded-2xl border border-[#e6e3d8] self-start sm:self-auto"
+            className="flex items-center bg-slate-100 p-1 rounded-2xl border border-slate-200 self-start sm:self-auto"
           >
             <button
               type="button"
@@ -226,11 +226,11 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               onClick={() => setModoVista('PESOS')}
               className={`relative px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border-none ${
                 modoVista === 'PESOS'
-                  ? 'bg-[#0d3324] text-[#f8e6b0] shadow-xs'
-                  : 'bg-transparent text-slate-600 hover:text-[#0d3324]'
+                  ? 'bg-[#14532d] text-white shadow-xs'
+                  : 'bg-transparent text-slate-600 hover:text-[#14532d]'
               }`}
             >
-              <Dumbbell className={`w-3.5 h-3.5 ${modoVista === 'PESOS' ? 'text-[#f3c65f]' : 'text-[#165239]'}`} />
+              <Dumbbell className={`w-3.5 h-3.5 ${modoVista === 'PESOS' ? 'text-white' : 'text-[#15803d]'}`} />
               <span>Pesos y % RM</span>
             </button>
             <button
@@ -240,11 +240,11 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               onClick={() => setModoVista('RUTINAS')}
               className={`relative px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer border-none ${
                 modoVista === 'RUTINAS'
-                  ? 'bg-[#b81d2c] text-white shadow-xs'
-                  : 'bg-transparent text-slate-600 hover:text-[#b81d2c]'
+                  ? 'bg-[#c81e1e] text-white shadow-xs'
+                  : 'bg-transparent text-slate-600 hover:text-[#c81e1e]'
               }`}
             >
-              <Timer className={`w-3.5 h-3.5 ${modoVista === 'RUTINAS' ? 'text-[#f8e6b0]' : 'text-[#b81d2c]'}`} />
+              <Timer className={`w-3.5 h-3.5 ${modoVista === 'RUTINAS' ? 'text-white' : 'text-[#c81e1e]'}`} />
               <span>WODS ({rutinasAsignadasSocio.length})</span>
             </button>
           </div>
@@ -279,8 +279,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   }}
                   className={`relative flex-none px-4 py-2.5 rounded-2xl text-xs font-bold transition-all cursor-pointer border flex items-center gap-2 ${
                     isSelected
-                      ? 'bg-[#0d3324] text-white border-[#0d3324] shadow-sm after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-[#f3c65f]'
-                      : 'bg-[#fbf9f3] hover:bg-[#f4f1e6] text-[#0d3324] border-[#e6e3d8]'
+                      ? 'bg-[#14532d] text-white border-[#14532d] shadow-sm after:content-[""] after:absolute after:inset-x-3 after:bottom-0 after:border-b-2 after:border-[#c81e1e]'
+                      : 'bg-white hover:bg-[#f0fdf4] text-[#14532d] border-slate-200'
                   }`}
                   style={{ scrollSnapAlign: 'start' }}
                 >
@@ -289,8 +289,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                     <span
                       className={`text-[10px] font-mono px-1.5 py-0.2 rounded-md font-extrabold ${
                         isSelected
-                          ? 'bg-[#f3c65f]/20 text-[#f3c65f]'
-                          : 'bg-[#edf7f2] text-[#0d3324]'
+                          ? 'bg-[#c81e1e] text-white'
+                          : 'bg-[#f0fdf4] text-[#14532d]'
                       }`}
                     >
                       {formatearPesoPR(perfilEj.oneRm)}
@@ -313,16 +313,16 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
           aria-labelledby={`${baseId}-tab-ej-${ejercicioActual.id}`}
           className="max-w-2xl mx-auto"
         >
-          <div className="bg-white border border-[#e6e3d8] rounded-3xl overflow-hidden shadow-sm relative">
-            <div className="h-1 xmas-ribbon-bar" aria-hidden="true" />
+          <div className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-sm relative">
+            <div className="h-1.5 xmas-ribbon-bar" aria-hidden="true" />
 
             {/* CABECERA DEL EJERCICIO ACTIVO */}
-            <div className="px-5 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-2 border-b border-[#f1efe6]">
+            <div className="px-5 sm:px-6 pt-5 pb-3 flex items-center justify-between gap-2 border-b border-slate-100">
               <div>
-                <span className="text-[10px] font-mono uppercase tracking-widest text-[#b81d2c] font-bold">
+                <span className="text-[10px] font-mono uppercase tracking-widest text-[#c81e1e] font-bold">
                   {ejercicioActual.categoria || 'Levantamiento'}
                 </span>
-                <h3 className="text-xl font-display font-black text-[#0d3324] tracking-tight">
+                <h3 className="text-xl font-display font-black text-[#14532d] tracking-tight">
                   {ejercicioActual.nombre}
                 </h3>
               </div>
@@ -332,13 +332,13 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   <span className="text-[10px] font-mono uppercase tracking-wider text-slate-400 block">
                     {perfilActual.oneRmEsTeorico ? '1 RM Teórico' : '1 RM Real'}
                   </span>
-                  <span className="text-lg font-black text-[#0d3324] tabular-nums">
+                  <span className="text-lg font-black text-[#14532d] tabular-nums">
                     {formatearPesoPR(perfilActual.oneRm)}{' '}
-                    <span className="text-xs font-mono text-[#8f6314]">{unidad}</span>
+                    <span className="text-xs font-mono text-[#c81e1e]">{unidad}</span>
                   </span>
                 </div>
               ) : (
-                <span className="text-[11px] font-mono text-[#8f6314] font-semibold">
+                <span className="text-[11px] font-mono text-[#15803d] font-semibold">
                   Unidad: {unidad}
                 </span>
               )}
@@ -364,21 +364,21 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                     title={`Cargar marca de ${rm.reps} RM`}
                     className={`py-2.5 px-1 sm:px-2 rounded-2xl transition-all cursor-pointer border flex flex-col items-center justify-between ${
                       rm.esBase
-                        ? 'border-[#d4a23e] bg-[#fbf6ea] shadow-2xs ring-1 ring-[#d4a23e]/30'
-                        : 'border-[#ece9de] bg-[#fbf9f3]/70 hover:bg-[#f4f1e6] hover:border-[#d4a23e]/50'
+                        ? 'border-[#c81e1e] bg-[#fef2f2] shadow-2xs ring-1 ring-[#c81e1e]/25'
+                        : 'border-slate-200 bg-white hover:bg-[#f0fdf4] hover:border-[#15803d]/50'
                     }`}
                   >
                     <span
                       className={`text-[9px] font-mono font-extrabold uppercase px-1.5 py-0.5 rounded-full leading-none ${
                         rm.esBase
-                          ? 'bg-[#0d3324] text-[#f3c65f]'
-                          : 'bg-white text-slate-400 border border-slate-200/70'
+                          ? 'bg-[#c81e1e] text-white'
+                          : 'bg-slate-50 text-slate-500 border border-slate-200/80'
                       }`}
                     >
                       {rm.esBase ? 'Base' : `${rm.porcentaje1RM}%`}
                     </span>
 
-                    <div className="text-lg sm:text-2xl font-black text-[#0d3324] tracking-tight leading-none font-sans mt-2 tabular-nums">
+                    <div className="text-lg sm:text-2xl font-black text-[#14532d] tracking-tight leading-none font-sans mt-2 tabular-nums">
                       {rm.pesoFormateado}
                     </div>
 
@@ -390,7 +390,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               </div>
 
               {perfilActual.tieneMarca && perfilActual.baseReps && perfilActual.basePeso != null && (
-                <div className="mt-3 px-3.5 py-2 rounded-xl bg-[#f4faf6] border border-[#d6e8dd] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#0d3324]">
+                <div className="mt-3 px-3.5 py-2 rounded-xl bg-[#f0fdf4] border border-[#bbf7d0] flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#14532d]">
                   <span>
                     Calculado desde tu{' '}
                     <strong>
@@ -406,7 +406,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                       </>
                     )}
                   </span>
-                  <span className="text-[10px] font-mono text-[#165239]/80">
+                  <span className="text-[10px] font-mono text-[#15803d]">
                     Fórmula NSCA 1-5 RM
                   </span>
                 </div>
@@ -417,10 +417,10 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 <button
                   type="button"
                   onClick={() => abrirModalEdicion()}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#0d3324] hover:bg-[#165239] text-[#f8e6b0] border border-[#d4a23e]/40 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
+                  className="w-full py-2.5 px-4 rounded-xl bg-[#14532d] hover:bg-[#15803d] text-white border border-[#14532d] font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all cursor-pointer shadow-xs active:scale-[0.99]"
                   id="btn-edit-prs"
                 >
-                  <Calculator className="w-4 h-4 text-[#f3c65f]" />
+                  <Calculator className="w-4 h-4 text-white" />
                   <span>
                     {perfilActual.tieneMarca
                       ? 'Actualizar marca (1 a 5 RM) y recalcular'
@@ -431,9 +431,9 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
             </div>
 
             {/* SECCIÓN ÚNICA: PLANILLA TEÓRICA DE SUBIDA Y BAJADA */}
-            <div className="bg-[#f4f1e6] px-5 sm:px-6 py-3 border-y border-[#e6e3d8] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="bg-[#f0fdf4] px-5 sm:px-6 py-3 border-y border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0d3324] block">
+                <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#14532d] block">
                   Planilla Teórica · Subida y Bajada
                 </span>
                 <span className="text-[10px] text-slate-500">
@@ -447,7 +447,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               <div
                 role="group"
                 aria-label="Orden de la planilla teórica"
-                className="inline-flex items-center bg-white p-1 rounded-xl border border-[#e6e3d8] self-start sm:self-auto shrink-0"
+                className="inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 self-start sm:self-auto shrink-0"
               >
                 <button
                   type="button"
@@ -455,8 +455,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   aria-pressed={ordenPlanilla === 'SUBIDA'}
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer border-none ${
                     ordenPlanilla === 'SUBIDA'
-                      ? 'bg-[#0d3324] text-[#f3c65f] shadow-2xs'
-                      : 'bg-transparent text-slate-600 hover:text-[#0d3324]'
+                      ? 'bg-[#14532d] text-white shadow-2xs'
+                      : 'bg-transparent text-slate-600 hover:text-[#14532d]'
                   }`}
                 >
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -468,8 +468,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   aria-pressed={ordenPlanilla === 'BAJADA'}
                   className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer border-none ${
                     ordenPlanilla === 'BAJADA'
-                      ? 'bg-[#b81d2c] text-white shadow-2xs'
-                      : 'bg-transparent text-slate-600 hover:text-[#b81d2c]'
+                      ? 'bg-[#c81e1e] text-white shadow-2xs'
+                      : 'bg-transparent text-slate-600 hover:text-[#c81e1e]'
                   }`}
                 >
                   <ArrowDownRight className="w-3.5 h-3.5" />
@@ -480,7 +480,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
 
             <div className="p-4 sm:p-6">
               {!perfilActual.tieneMarca && (
-                <div className="mb-4 px-3.5 py-3 rounded-xl bg-[#fdf8ec] border border-[#e8cfa0] flex items-center justify-between gap-3 text-xs text-[#6b4a0d]">
+                <div className="mb-4 px-3.5 py-3 rounded-xl bg-[#fef2f2] border border-[#fecaca] flex items-center justify-between gap-3 text-xs text-[#991b1b]">
                   <span>
                     Todavía no cargaste ningún RM en <strong>{ejercicioActual.nombre}</strong>. Poné
                     cuánto levantaste en 1, 2, 3, 4 o 5 RM y te armamos toda la planilla.
@@ -488,7 +488,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   <button
                     type="button"
                     onClick={() => abrirModalEdicion(1)}
-                    className="font-bold underline hover:text-[#0d3324] cursor-pointer bg-transparent border-none text-xs shrink-0"
+                    className="font-bold underline hover:text-[#14532d] cursor-pointer bg-transparent border-none text-xs shrink-0"
                   >
                     Cargar ahora
                   </button>
@@ -505,13 +505,13 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                       key={celda.porcentaje}
                       className={`py-2.5 px-2 rounded-2xl border transition-all flex flex-col items-center justify-center ${
                         es100
-                          ? 'bg-[#0d3324] border-[#d4a23e] ring-2 ring-[#f3c65f]/40 shadow-xs'
+                          ? 'bg-[#c81e1e] border-[#991b1b] ring-2 ring-[#c81e1e]/30 shadow-xs'
                           : estilo.card
                       }`}
                     >
                       <div
                         className={`text-[11px] font-mono font-extrabold ${
-                          es100 ? 'text-[#f3c65f]' : estilo.pct
+                          es100 ? 'text-white/90' : estilo.pct
                         }`}
                       >
                         {celda.porcentaje}%
@@ -525,7 +525,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                         {celda.peso !== null && (
                           <span
                             className={`text-[10px] font-mono font-semibold ml-0.5 ${
-                              es100 ? 'text-[#f8e6b0]/80' : 'text-slate-400'
+                              es100 ? 'text-white/80' : 'text-slate-400'
                             }`}
                           >
                             {unidad}
@@ -534,7 +534,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                       </div>
                       <div
                         className={`text-[10px] font-semibold mt-0.5 ${
-                          es100 ? 'text-[#f8e6b0]' : estilo.reps
+                          es100 ? 'text-white/95' : estilo.reps
                         }`}
                       >
                         {celda.repsSugeridas}
@@ -545,9 +545,9 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               </div>
 
               {/* LEYENDA DE ZONAS */}
-              <div className="mt-4 pt-3 border-t border-[#f1efe6] flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[10px] text-slate-500">
+              <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-[10px] text-slate-500">
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#d2e7da] border border-[#165239]/40" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#bbf7d0] border border-[#15803d]/40" />
                   Calentamiento (30–55%)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
@@ -555,20 +555,20 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   Técnica / Volumen (60–75%)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#fdf8ec] border border-[#d4a23e]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#15803d]" />
                   Fuerza (80–90%)
                 </span>
                 <span className="inline-flex items-center gap-1.5">
-                  <span className="w-2.5 h-2.5 rounded-full bg-[#b81d2c]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-[#c81e1e]" />
                   Máximo / PR (95–105%)
                 </span>
               </div>
             </div>
 
             {/* SECCIÓN HISTORIA */}
-            <div className="bg-[#f4f1e6] px-6 py-2.5 border-y border-[#e6e3d8] flex items-center justify-between">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0d3324] flex items-center gap-1.5">
-                <History className="w-3.5 h-3.5 text-[#8f6314]" />
+            <div className="bg-[#f0fdf4] px-6 py-2.5 border-y border-slate-200 flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#14532d] flex items-center gap-1.5">
+                <History className="w-3.5 h-3.5 text-[#c81e1e]" />
                 HISTORIA DE MARCAS REALES
               </span>
               {registroActual?.historial && registroActual.historial.length > 0 && (
@@ -585,7 +585,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   <button
                     type="button"
                     onClick={() => abrirModalEdicion(1)}
-                    className="text-[#0d3324] hover:text-[#165239] font-bold cursor-pointer bg-transparent border-none text-xs"
+                    className="text-[#14532d] hover:text-[#c81e1e] font-bold cursor-pointer bg-transparent border-none text-xs"
                   >
                     + Registrar primer PR
                   </button>
@@ -594,10 +594,10 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 registroActual.historial.map((item) => (
                   <div
                     key={item.id}
-                    className="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-[#fbf9f3] transition-colors"
+                    className="px-6 py-3.5 flex items-center justify-between gap-3 hover:bg-[#f0fdf4]/50 transition-colors"
                   >
                     <div className="flex items-baseline gap-2 min-w-0">
-                      <span className="text-sm font-semibold text-[#0d3324]">
+                      <span className="text-sm font-semibold text-[#14532d]">
                         {ejercicioActual.nombre} · {item.reps} RM
                       </span>
                       <span className="text-xs text-slate-500">
@@ -610,7 +610,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                       )}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="text-base font-bold text-[#0d3324] font-sans tabular-nums">
+                      <span className="text-base font-bold text-[#14532d] font-sans tabular-nums">
                         {formatearPesoPR(item.peso)}{' '}
                         <span className="text-[11px] font-mono text-slate-400">{unidad}</span>
                       </span>
@@ -630,8 +630,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
             </div>
 
             {/* SECCIÓN INSTRUCCIÓN DE MOVIMIENTO */}
-            <div className="bg-[#f4f1e6] px-6 py-2.5 border-y border-[#e6e3d8]">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0d3324]">
+            <div className="bg-[#f0fdf4] px-6 py-2.5 border-y border-slate-200">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#14532d]">
                 INSTRUCCIÓN DE MOVIMIENTO
               </span>
             </div>
@@ -641,9 +641,9 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 type="button"
                 onClick={() => setShowInstruccion(!showInstruccion)}
                 aria-expanded={showInstruccion}
-                className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#fbf9f3] transition-colors cursor-pointer bg-white border-none"
+                className="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-[#f0fdf4]/50 transition-colors cursor-pointer bg-white border-none"
               >
-                <span className="text-sm font-medium text-[#0d3324]">
+                <span className="text-sm font-medium text-[#14532d]">
                   {ejercicioActual.instruccion_titulo || ejercicioActual.nombre}
                 </span>
                 {showInstruccion ? (
@@ -654,9 +654,9 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               </button>
 
               {showInstruccion && (
-                <div className="px-6 pb-5 pt-1 text-xs text-slate-600 leading-relaxed bg-[#fbf9f3] border-t border-[#f1efe6]">
+                <div className="px-6 pb-5 pt-1 text-xs text-slate-600 leading-relaxed bg-[#f8faf8] border-t border-slate-100">
                   <div className="flex items-start gap-2 pt-3">
-                    <Sparkles className="w-4 h-4 text-[#8f6314] shrink-0 mt-0.5" />
+                    <Sparkles className="w-4 h-4 text-[#c81e1e] shrink-0 mt-0.5" />
                     <p>
                       {ejercicioActual.instruccion_detalle ||
                         'Mantené una técnica controlada en todo el rango de movimiento. Consultá con el profesor de turno ante cualquier duda sobre la carga.'}
@@ -678,12 +678,12 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
             onClick={() => setIsEditModalOpen(false)}
           >
             <div
-              className="bg-white border border-[#e6e3d8] rounded-3xl shadow-2xl w-full max-w-md overflow-hidden max-h-[92vh] overflow-y-auto"
+              className="bg-white border border-slate-200 rounded-3xl shadow-2xl w-full max-w-md overflow-hidden max-h-[92vh] overflow-y-auto"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="px-6 py-4 bg-[#0d3324] text-white flex items-center justify-between border-b border-[#d4a23e]/30">
+              <div className="px-6 py-4 bg-gradient-to-r from-[#14532d] to-[#c81e1e] text-white flex items-center justify-between">
                 <div>
-                  <span className="text-[10px] font-mono uppercase tracking-widest text-[#f3c65f] block">
+                  <span className="text-[10px] font-mono uppercase tracking-widest text-white/85 block">
                     Calculadora de Récords (1 a 5 RM)
                   </span>
                   <h3
@@ -696,7 +696,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 <button
                   type="button"
                   onClick={() => setIsEditModalOpen(false)}
-                  className="p-1.5 rounded-xl text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer bg-transparent border-none"
+                  className="p-1.5 rounded-xl text-white/80 hover:text-white hover:bg-white/15 transition-colors cursor-pointer bg-transparent border-none"
                   aria-label="Cerrar ventana"
                 >
                   <X className="w-5 h-5" />
@@ -710,7 +710,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
               >
                 {/* PASO 1: SELECCIONAR RM REALIZADO (1, 2, 3, 4 o 5 RM) */}
                 <fieldset className="border-none p-0 m-0">
-                  <legend className="text-xs font-bold text-[#0d3324] mb-2">
+                  <legend className="text-xs font-bold text-[#14532d] mb-2">
                     1. ¿En cuántas repeticiones hiciste la marca?
                   </legend>
                   <div className="grid grid-cols-5 gap-1.5">
@@ -724,14 +724,14 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                           aria-pressed={active}
                           className={`py-2 px-1 rounded-xl border text-center transition-all cursor-pointer ${
                             active
-                              ? 'bg-[#0d3324] text-[#f3c65f] border-[#0d3324] shadow-xs'
-                              : 'bg-[#fbf9f3] text-[#0d3324] border-[#e6e3d8] hover:border-[#d4a23e]'
+                              ? 'bg-[#c81e1e] text-white border-[#c81e1e] shadow-xs'
+                              : 'bg-white text-[#14532d] border-slate-200 hover:border-[#15803d]'
                           }`}
                         >
                           <div className="text-xs font-black">{rep} RM</div>
                           <div
                             className={`text-[9px] font-mono mt-0.5 ${
-                              active ? 'text-[#f8e6b0]/85' : 'text-slate-400'
+                              active ? 'text-white/85' : 'text-slate-400'
                             }`}
                           >
                             {Math.round(COEFICIENTES_RM[rep] * 100)}%
@@ -746,7 +746,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor={`${baseId}-input-base-peso`}
-                    className="text-xs font-bold text-[#0d3324]"
+                    className="text-xs font-bold text-[#14532d]"
                   >
                     2. Peso que levantaste en {formBaseReps} RM ({unidad})
                   </label>
@@ -761,9 +761,9 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                       value={formBasePeso}
                       onChange={(e) => setFormBasePeso(e.target.value)}
                       placeholder={formBaseReps === 1 ? 'Ej: 100' : 'Ej: 85'}
-                      className="w-full pl-4 pr-14 py-3 rounded-2xl border-2 border-[#e6e3d8] focus:border-[#0d3324] text-xl font-black text-[#0d3324] focus:outline-none tabular-nums"
+                      className="w-full pl-4 pr-14 py-3 rounded-2xl border-2 border-slate-200 focus:border-[#14532d] text-xl font-black text-[#14532d] focus:outline-none tabular-nums"
                     />
-                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono font-bold uppercase text-[#8f6314]">
+                    <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono font-bold uppercase text-[#c81e1e]">
                       {unidad}
                     </span>
                   </div>
@@ -775,12 +775,12 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
 
                 {/* VISTA PREVIA EN VIVO DEL CÁLCULO */}
                 {previewCalculoModal.oneRm !== null && (
-                  <div className="rounded-2xl bg-[#f4faf6] border border-[#cfe5d7] p-3.5 space-y-3">
+                  <div className="rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] p-3.5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#165239]">
+                      <span className="text-[10px] font-mono font-extrabold uppercase tracking-wider text-[#15803d]">
                         Cálculo automático en vivo
                       </span>
-                      <span className="text-xs font-black text-[#0d3324]">
+                      <span className="text-xs font-black text-[#14532d]">
                         1 RM {formBaseReps === 1 ? 'real' : 'teórico'}:{' '}
                         {formatearPesoPR(previewCalculoModal.oneRm)} {unidad}
                       </span>
@@ -801,8 +801,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                             key={r}
                             className={`py-1.5 px-1 rounded-xl border ${
                               esBase
-                                ? 'bg-[#0d3324] text-white border-[#0d3324]'
-                                : 'bg-white text-[#0d3324] border-[#d6e8dd]'
+                                ? 'bg-[#c81e1e] text-white border-[#c81e1e]'
+                                : 'bg-white text-[#14532d] border-[#bbf7d0]'
                             }`}
                           >
                             <div className="text-xs font-black tabular-nums">
@@ -810,7 +810,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                             </div>
                             <div
                               className={`text-[9px] font-mono ${
-                                esBase ? 'text-[#f3c65f]' : 'text-slate-400'
+                                esBase ? 'text-white/85' : 'text-slate-400'
                               }`}
                             >
                               {r} RM
@@ -821,7 +821,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                     </div>
 
                     {previewPorcentajesClave.length > 0 && (
-                      <div className="pt-2 border-t border-[#d6e8dd]">
+                      <div className="pt-2 border-t border-[#bbf7d0]">
                         <span className="text-[10px] font-mono uppercase text-slate-500 block mb-1.5">
                           Referencias rápidas de la planilla:
                         </span>
@@ -831,8 +831,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                               key={c.porcentaje}
                               className={`py-1 px-1 rounded-lg border text-[10px] ${
                                 c.esCienPorciento
-                                  ? 'bg-[#0d3324] text-[#f3c65f] border-[#0d3324] font-bold'
-                                  : 'bg-white text-[#0d3324] border-[#e6e3d8]'
+                                  ? 'bg-[#c81e1e] text-white border-[#c81e1e] font-bold'
+                                  : 'bg-white text-[#14532d] border-slate-200'
                               }`}
                             >
                               <div className="font-mono opacity-75">{c.porcentaje}%</div>
@@ -894,9 +894,9 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                   <button
                     type="submit"
                     disabled={isSaving}
-                    className="px-5 py-2.5 rounded-xl bg-[#0d3324] hover:bg-[#165239] text-[#f8e6b0] font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-[#d4a23e]/40 shadow-xs disabled:opacity-60"
+                    className="px-5 py-2.5 rounded-xl bg-[#14532d] hover:bg-[#15803d] text-white font-bold text-xs flex items-center gap-1.5 cursor-pointer border border-[#14532d] shadow-xs disabled:opacity-60"
                   >
-                    <Check className="w-4 h-4 text-[#f3c65f]" />
+                    <Check className="w-4 h-4 text-white" />
                     <span>{isSaving ? 'Guardando...' : 'Guardar y calcular planilla'}</span>
                   </button>
                 </div>

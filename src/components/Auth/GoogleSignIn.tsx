@@ -131,26 +131,26 @@ export const GoogleSignIn: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#f8f7f3] flex items-center justify-center p-4 pt-10 font-sans text-xs select-none relative overflow-hidden" id="google-signin-wrapper">
+    <div className="min-h-screen bg-[#f8faf8] flex items-center justify-center p-4 pt-10 font-sans text-xs select-none relative overflow-hidden" id="google-signin-wrapper">
       
-      {/* Warm pine + champagne gold + crimson festive radial glows */}
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_28%,rgba(22,82,57,0.13),transparent_62%),radial-gradient(circle_at_82%_18%,rgba(184,29,44,0.08),transparent_42%),radial-gradient(circle_at_18%_82%,rgba(212,162,62,0.12),transparent_48%)] pointer-events-none"></div>
+      {/* Classic Christmas red, white & green festive radial glows */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(21,128,61,0.12),transparent_55%),radial-gradient(circle_at_82%_18%,rgba(200,30,30,0.10),transparent_46%),radial-gradient(circle_at_20%_85%,rgba(200,30,30,0.07),transparent_48%),radial-gradient(circle_at_80%_85%,rgba(20,83,45,0.09),transparent_48%)] pointer-events-none"></div>
 
       {/* FESTIVE FROSTED CARD */}
-      <div className="w-full max-w-md bg-white/95 backdrop-blur-sm border border-[#165239]/25 rounded-3xl p-8 shadow-[0_20px_60px_-15px_rgba(13,51,36,0.18)] ring-1 ring-[#d4a23e]/25 relative z-10 space-y-6 animate-scale-in overflow-hidden">
+      <div className="w-full max-w-md bg-white/95 backdrop-blur-sm border border-[#15803d]/25 rounded-3xl p-8 shadow-[0_20px_60px_-15px_rgba(20,83,45,0.16)] ring-1 ring-[#c81e1e]/15 relative z-10 space-y-6 animate-scale-in overflow-hidden">
         
         {/* Top festive ribbon accent */}
         <div className="absolute top-0 inset-x-0 h-1.5 xmas-ribbon-bar" aria-hidden="true" />
 
         {/* BRAND HEADER WITH SANTA HAT LOGO */}
         <div className="text-center space-y-3 pt-1">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#0d3324] text-[#f8e6b0] text-[10.5px] font-semibold tracking-wide border border-[#d4a23e]/40 shadow-xs">
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#c81e1e] text-white text-[10.5px] font-semibold tracking-wide border border-[#991b1b]/30 shadow-xs">
             <span aria-hidden="true">🎄</span>
             <span>Felices Fiestas en KAHA</span>
           </div>
 
           <div className="flex flex-col justify-center items-center gap-3 pt-1">
-            <div className="w-18 h-18 rounded-2xl bg-white border border-[#e6e3d8] shadow-md p-2.5 flex items-center justify-center ring-4 ring-[#165239]/10">
+            <div className="w-18 h-18 rounded-2xl bg-white border border-slate-200 shadow-md p-2.5 flex items-center justify-center ring-4 ring-[#15803d]/12">
               <LogoKahaNavidad
                 className="w-12 h-12 rounded-xl"
                 hatClassName="-top-4.5 -right-4 w-8 h-8"
@@ -158,10 +158,10 @@ export const GoogleSignIn: React.FC = () => {
               />
             </div>
             <div className="text-center space-y-0.5">
-              <h1 className="font-display text-2xl font-black text-[#0d3324] tracking-tight">
+              <h1 className="font-display text-2xl font-black text-[#14532d] tracking-tight">
                 KAHA GYM
               </h1>
-              <p className="text-[#b81d2c] text-[10.5px] font-semibold tracking-wide">
+              <p className="text-[#c81e1e] text-[10.5px] font-semibold tracking-wide">
                 Gestión Integral · Edición Diciembre
               </p>
             </div>
@@ -189,16 +189,16 @@ export const GoogleSignIn: React.FC = () => {
         ) : (
           <div className="space-y-5">
             
-            {/* GOOGLE SIGN-IN SECTION WITH GREEN BACKGROUND */}
-            <div className="bg-gradient-to-b from-emerald-50/80 to-teal-50/60 border border-emerald-200 rounded-2xl p-5 flex flex-col items-center justify-center space-y-3 shadow-xs">
-              <span className="text-[10px] text-emerald-800 font-bold uppercase tracking-wider flex items-center gap-1.5 bg-emerald-100/80 px-2.5 py-1 rounded-full border border-emerald-200">
-                <Lock className="w-3 h-3 text-emerald-600" /> Acceso Rápido con Google
+            {/* GOOGLE SIGN-IN SECTION WITH CHRISTMAS GREEN BACKGROUND */}
+            <div className="bg-gradient-to-b from-[#f0fdf4] to-white border border-[#bbf7d0] rounded-2xl p-5 flex flex-col items-center justify-center space-y-3 shadow-xs">
+              <span className="text-[10px] text-[#14532d] font-bold uppercase tracking-wider flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-full border border-[#bbf7d0]">
+                <Lock className="w-3 h-3 text-[#c81e1e]" /> Acceso Rápido con Google
               </span>
 
-              {/* GRADIENT EMERALD GOOGLE BUTTON CONTAINER */}
+              {/* GRADIENT CHRISTMAS GREEN GOOGLE BUTTON CONTAINER */}
               <div className="relative w-full max-w-[320px] mx-auto group">
                 {/* Visual Gradient Button */}
-                <div className="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-600 via-emerald-500 to-teal-600 group-hover:from-emerald-500 group-hover:to-teal-500 text-white font-extrabold rounded-full text-xs flex items-center justify-center gap-3 shadow-lg shadow-emerald-600/30 transition-all duration-300 pointer-events-none border border-emerald-400/40 tracking-wide uppercase">
+                <div className="w-full py-3.5 px-6 bg-gradient-to-r from-[#14532d] via-[#15803d] to-[#166534] group-hover:from-[#166534] group-hover:to-[#15803d] text-white font-extrabold rounded-full text-xs flex items-center justify-center gap-3 shadow-lg shadow-[#14532d]/25 transition-all duration-300 pointer-events-none border border-[#15803d]/40 tracking-wide uppercase">
                   <div className="w-6 h-6 bg-white rounded-full p-1 flex items-center justify-center shrink-0 shadow-xs">
                     <svg className="w-full h-full" viewBox="0 0 24 24">
                       <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>

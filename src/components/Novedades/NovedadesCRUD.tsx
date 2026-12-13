@@ -81,34 +81,34 @@ export const NovedadesCRUD: React.FC = () => {
       {/* HEADER */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-display font-bold tracking-tight text-[#0d3324] flex items-center gap-2">
-            <Megaphone className="w-6 h-6 text-[#b81d2c]" />
+          <h2 className="text-2xl font-display font-bold tracking-tight text-[#14532d] flex items-center gap-2">
+            <Megaphone className="w-6 h-6 text-[#c81e1e]" />
             Cartelera de Novedades y Circulares
           </h2>
           <p className="text-slate-500 font-sans text-sm">
-            Publica avisos urgentes, actualizaciones tarifarias y comunicados generales · <span className="text-[#b81d2c] font-semibold">Edición Fiestas 🎄</span>
+            Publica avisos urgentes, actualizaciones tarifarias y comunicados generales · <span className="text-[#c81e1e] font-semibold">Edición Fiestas 🎄</span>
           </p>
         </div>
 
         <button
           onClick={openAddModal}
-          className="bg-[#0d3324] hover:bg-[#165239] text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer hover:scale-101 border border-[#d4a23e]/35"
+          className="bg-[#c81e1e] hover:bg-[#991b1b] text-white px-4 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 transition-all shadow-sm cursor-pointer hover:scale-101 border border-[#991b1b]/30"
         >
-          <Plus className="w-4.5 h-4.5 text-[#f3c65f]" />
+          <Plus className="w-4.5 h-4.5 text-white" />
           Publicar Novedad
         </button>
       </div>
 
       {/* SUCCESS NOTIFICATION */}
       {successMsg && (
-        <div className="p-3.5 bg-[#edf7f2] text-[#0d3324] border border-[#165239]/25 rounded-xl text-xs flex items-center gap-2 font-sans">
-          <Check className="w-4 h-4 text-[#165239]" />
+        <div className="p-3.5 bg-[#f0fdf4] text-[#14532d] border border-[#bbf7d0] rounded-xl text-xs flex items-center gap-2 font-sans">
+          <Check className="w-4 h-4 text-[#15803d]" />
           {successMsg}
         </div>
       )}
 
       {/* FILTER & SEARCH BAR */}
-      <div className="flex flex-col md:flex-row gap-3 justify-between items-start md:items-center pb-2 border-b border-[#e6e3d8]">
+      <div className="flex flex-col md:flex-row gap-3 justify-between items-start md:items-center pb-2 border-b border-slate-200">
         <div className="flex flex-wrap gap-2">
           {(['TODAS', 'ARANCELES', 'TURNOS', 'INFORMACION', 'EVENTOS'] as const).map((cat) => (
             <button
@@ -116,13 +116,13 @@ export const NovedadesCRUD: React.FC = () => {
               onClick={() => setFilterCategory(cat)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 ${
                 filterCategory === cat 
-                  ? 'bg-[#0d3324] text-[#f8e6b0] font-bold border border-[#0d3324] shadow-2xs' 
-                  : 'bg-white hover:bg-[#fbf9f3] text-[#0d3324] border border-[#e6e3d8]'
+                  ? 'bg-[#14532d] text-white font-bold border border-[#14532d] shadow-2xs' 
+                  : 'bg-white hover:bg-[#f0fdf4] text-[#14532d] border border-slate-200'
               }`}
             >
               <span>{cat === 'TODAS' ? 'Todas' : cat}</span>
               <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                filterCategory === cat ? 'bg-[#f3c65f]/25 text-[#f3c65f]' : 'bg-[#f4f1e6] text-[#165239]'
+                filterCategory === cat ? 'bg-[#c81e1e] text-white' : 'bg-[#f0fdf4] text-[#15803d]'
               }`}>
                 {categoryCounts[cat] || 0}
               </span>
@@ -131,13 +131,13 @@ export const NovedadesCRUD: React.FC = () => {
         </div>
 
         <div className="relative w-full md:w-64">
-          <Search className="w-4 h-4 text-[#165239]/60 absolute left-3 top-2.5" />
+          <Search className="w-4 h-4 text-[#15803d]/60 absolute left-3 top-2.5" />
           <input
             type="text"
             placeholder="Buscar avisos..."
             value={buscarText}
             onChange={(e) => setBuscarText(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 bg-white border border-[#e6e3d8] rounded-xl text-xs font-sans focus:outline-none focus:border-[#165239] transition-all"
+            className="w-full pl-9 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-sans focus:outline-none focus:border-[#15803d] transition-all"
           />
         </div>
       </div>

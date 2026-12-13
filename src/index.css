@@ -6,38 +6,38 @@
   --font-display: "Space Grotesk", "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* ===== Identidad Navideña KAHA: Dorado champán + Verde pino ===== */
-  /* `lime` remapeado a dorado champán cálido para destellos y badges */
-  --color-lime-50:  #fdfaf0;
-  --color-lime-100: #fbf2d4;
-  --color-lime-200: #f7e3a6;
-  --color-lime-300: #f3c65f; /* dorado navideño de marca */
-  --color-lime-400: #e5b347;
-  --color-lime-500: #d4a23e;
-  --color-lime-600: #b8841e;
-  --color-lime-700: #8f6314;
-  --color-lime-800: #6e4b10;
-  --color-lime-900: #55390d;
-  --color-lime-950: #332005;
+  /* ===== Identidad Navideña KAHA: Rojo Navidad, Blanco Nieve y Verde Pino ===== */
+  /* `lime` remapeado a rojo navideño para destellos y badges */
+  --color-lime-50:  #fef2f2;
+  --color-lime-100: #fee2e2;
+  --color-lime-200: #fecaca;
+  --color-lime-300: #fca5a5;
+  --color-lime-400: #f87171;
+  --color-lime-500: #ef4444;
+  --color-lime-600: #dc2626;
+  --color-lime-700: #c81e1e;
+  --color-lime-800: #991b1b;
+  --color-lime-900: #7f1d1d;
+  --color-lime-950: #450a0a;
 
-  /* `emerald` remapeado a verde pino navideño profundo y legible */
-  --color-emerald-50:  #edf7f2;
-  --color-emerald-100: #d6ede1;
-  --color-emerald-200: #aedbc4;
-  --color-emerald-300: #7ac09f;
-  --color-emerald-400: #45a078;
-  --color-emerald-500: #1f7a55;
-  --color-emerald-600: #165239;
-  --color-emerald-700: #124430;
-  --color-emerald-800: #0f3827;
-  --color-emerald-900: #0d3324;
-  --color-emerald-950: #071e15;
-  /* ===== Paleta Edición Navideña KAHA ===== */
-  --xmas-pine-deep: #0d3324;
-  --xmas-pine: #165239;
-  --xmas-crimson: #b81d2c;
-  --xmas-gold: #d4a23e;
-  --xmas-snow: #f8f7f3;
+  /* `emerald` remapeado a verde pino navideño clásico */
+  --color-emerald-50:  #f0fdf4;
+  --color-emerald-100: #dcfce7;
+  --color-emerald-200: #bbf7d0;
+  --color-emerald-300: #86efac;
+  --color-emerald-400: #4ade80;
+  --color-emerald-500: #16a34a;
+  --color-emerald-600: #15803d;
+  --color-emerald-700: #166534;
+  --color-emerald-800: #14532d;
+  --color-emerald-900: #0f3f22;
+  --color-emerald-950: #052e16;
+  /* ===== Paleta Edición Navideña KAHA (Rojo, Blanco y Verde) ===== */
+  --xmas-pine-deep: #14532d;
+  --xmas-pine: #15803d;
+  --xmas-crimson: #c81e1e;
+  --xmas-white: #ffffff;
+  --xmas-snow: #f8faf8;
 }
 
 /* Custom styles matching ANGYM + KAHA Edición Navideña */
@@ -46,11 +46,11 @@ html, body {
 }
 
 body {
-  background-color: #f8f7f3;
+  background-color: #f8faf8;
   background-image:
-    radial-gradient(circle at 12% 0%, rgba(22, 82, 57, 0.06), transparent 36%),
-    radial-gradient(circle at 88% 4%, rgba(184, 29, 44, 0.045), transparent 32%),
-    radial-gradient(circle at 50% 100%, rgba(212, 162, 62, 0.05), transparent 40%);
+    radial-gradient(circle at 10% 0%, rgba(21, 128, 61, 0.07), transparent 36%),
+    radial-gradient(circle at 90% 4%, rgba(200, 30, 30, 0.065), transparent 34%),
+    radial-gradient(circle at 50% 100%, rgba(20, 83, 45, 0.045), transparent 40%);
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   color: #18181b;
 }
@@ -123,16 +123,16 @@ h1, h2, h3, h4 {
 
 .kpi-card-theme {
   background: #ffffff;
-  border: 1px solid #e6e3d8;
+  border: 1px solid #e5e7eb;
   border-radius: 1.25rem;
   padding: 1.25rem;
   transition: all 0.2s ease;
-  box-shadow: 0 1px 2px 0 rgba(13, 51, 36, 0.03);
+  box-shadow: 0 1px 2px 0 rgba(20, 83, 45, 0.04);
 }
 
 .kpi-card-theme:hover {
-  border-color: #165239;
-  box-shadow: 0 10px 24px -10px rgba(13, 51, 36, 0.16), 0 0 0 1px rgba(212, 162, 62, 0.22);
+  border-color: #15803d;
+  box-shadow: 0 10px 24px -10px rgba(20, 83, 45, 0.16), 0 0 0 1px rgba(200, 30, 30, 0.18);
   transform: translateY(-2px);
 }
 
@@ -308,8 +308,8 @@ h1, h2, h3, h4 {
   position: absolute;
   top: -12px;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.98) 0%, rgba(212, 162, 62, 0.38) 70%, rgba(255, 255, 255, 0) 100%);
-  box-shadow: 0 0 8px rgba(13, 51, 36, 0.16);
+  background: radial-gradient(circle, rgba(255, 255, 255, 1) 0%, rgba(220, 252, 231, 0.7) 65%, rgba(255, 255, 255, 0) 100%);
+  box-shadow: 0 0 8px rgba(20, 83, 45, 0.22);
   will-change: transform;
   animation-name: xmasSnowFall;
   animation-timing-function: linear;
@@ -317,7 +317,7 @@ h1, h2, h3, h4 {
 }
 
 .xmas-ribbon-bar {
-  background: linear-gradient(90deg, #0d3324 0%, #165239 28%, #d4a23e 50%, #b81d2c 76%, #0d3324 100%);
+  background: linear-gradient(90deg, #14532d 0%, #15803d 32%, #ffffff 48%, #ffffff 52%, #c81e1e 68%, #991b1b 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -30,15 +30,15 @@ export const LogoKahaNavidad: React.FC<LogoKahaNavidadProps> = ({
         className={`absolute pointer-events-none drop-shadow-xs rotate-[14deg] z-10 ${hatClassName}`}
         aria-hidden="true"
       >
-        {/* Gorro rojo carmesí con caída suave */}
+        {/* Gorro rojo navideño con caída suave */}
         <path
           d="M7 22 C8 11, 17 5, 26 9 C29 10.5, 31 13.5, 30.5 16 C28.5 14, 24.5 13.5, 22.5 15 C21.5 17.5, 23 20.5, 24 22 Z"
-          fill="#b81d2c"
+          fill="#c81e1e"
         />
         {/* Sombra sutil del pliegue */}
         <path
           d="M17 8.5 C21 8.5, 25 10.5, 27.5 13.2 C25 13, 22.8 13.5, 21.5 15 C20.2 12.2, 18.8 10, 17 8.5 Z"
-          fill="#8f1320"
+          fill="#991b1b"
           opacity="0.45"
         />
         {/* Borde blanco de piel/nieve */}
@@ -49,7 +49,7 @@ export const LogoKahaNavidad: React.FC<LogoKahaNavidadProps> = ({
           height="5.2"
           rx="2.6"
           fill="#ffffff"
-          stroke="#e2ddd0"
+          stroke="#e5e7eb"
           strokeWidth="0.9"
         />
         {/* Pompón */}
@@ -58,11 +58,11 @@ export const LogoKahaNavidad: React.FC<LogoKahaNavidadProps> = ({
           cy="16.5"
           r="3.2"
           fill="#ffffff"
-          stroke="#e2ddd0"
+          stroke="#e5e7eb"
           strokeWidth="0.9"
         />
-        {/* Destello dorado discreto */}
-        <circle cx="15" cy="14" r="1.2" fill="#f3c65f" opacity="0.9" />
+        {/* Destello blanco nieve */}
+        <circle cx="15" cy="14" r="1.2" fill="#ffffff" opacity="0.85" />
       </svg>
     </span>
   );

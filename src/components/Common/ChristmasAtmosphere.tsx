@@ -13,23 +13,23 @@ interface Flake {
 }
 
 const BULBS = [
-  { cx: 48, cy: 13, color: '#f3c65f', glow: 'rgba(243, 198, 95, 0.7)', delay: '0s' },
-  { cx: 128, cy: 17, color: '#c82333', glow: 'rgba(200, 35, 51, 0.65)', delay: '0.7s' },
-  { cx: 212, cy: 11, color: '#2eb872', glow: 'rgba(46, 184, 114, 0.6)', delay: '1.4s' },
-  { cx: 296, cy: 16, color: '#f3c65f', glow: 'rgba(243, 198, 95, 0.7)', delay: '2.1s' },
-  { cx: 384, cy: 18, color: '#c82333', glow: 'rgba(200, 35, 51, 0.65)', delay: '0.4s' },
-  { cx: 472, cy: 12, color: '#f8e6b0', glow: 'rgba(248, 230, 176, 0.7)', delay: '1.1s' },
-  { cx: 560, cy: 17, color: '#2eb872', glow: 'rgba(46, 184, 114, 0.6)', delay: '1.8s' },
-  { cx: 648, cy: 19, color: '#f3c65f', glow: 'rgba(243, 198, 95, 0.7)', delay: '0.2s' },
-  { cx: 736, cy: 13, color: '#c82333', glow: 'rgba(200, 35, 51, 0.65)', delay: '1.5s' },
-  { cx: 824, cy: 17, color: '#f3c65f', glow: 'rgba(243, 198, 95, 0.7)', delay: '2.4s' },
-  { cx: 912, cy: 12, color: '#2eb872', glow: 'rgba(46, 184, 114, 0.6)', delay: '0.9s' },
-  { cx: 1000, cy: 18, color: '#c82333', glow: 'rgba(200, 35, 51, 0.65)', delay: '1.7s' },
-  { cx: 1088, cy: 14, color: '#f3c65f', glow: 'rgba(243, 198, 95, 0.7)', delay: '0.5s' },
-  { cx: 1176, cy: 17, color: '#f8e6b0', glow: 'rgba(248, 230, 176, 0.7)', delay: '2.0s' },
-  { cx: 1264, cy: 11, color: '#2eb872', glow: 'rgba(46, 184, 114, 0.6)', delay: '1.2s' },
-  { cx: 1352, cy: 16, color: '#c82333', glow: 'rgba(200, 35, 51, 0.65)', delay: '0.3s' },
-  { cx: 1404, cy: 12, color: '#f3c65f', glow: 'rgba(243, 198, 95, 0.7)', delay: '1.6s' },
+  { cx: 48, cy: 13, color: '#dc2626', glow: 'rgba(220, 38, 38, 0.65)', delay: '0s' },
+  { cx: 128, cy: 17, color: '#ffffff', glow: 'rgba(20, 83, 45, 0.35)', delay: '0.7s' },
+  { cx: 212, cy: 11, color: '#16a34a', glow: 'rgba(22, 163, 74, 0.6)', delay: '1.4s' },
+  { cx: 296, cy: 16, color: '#dc2626', glow: 'rgba(220, 38, 38, 0.65)', delay: '2.1s' },
+  { cx: 384, cy: 18, color: '#16a34a', glow: 'rgba(22, 163, 74, 0.6)', delay: '0.4s' },
+  { cx: 472, cy: 12, color: '#ffffff', glow: 'rgba(220, 38, 38, 0.35)', delay: '1.1s' },
+  { cx: 560, cy: 17, color: '#dc2626', glow: 'rgba(220, 38, 38, 0.65)', delay: '1.8s' },
+  { cx: 648, cy: 19, color: '#16a34a', glow: 'rgba(22, 163, 74, 0.6)', delay: '0.2s' },
+  { cx: 736, cy: 13, color: '#ffffff', glow: 'rgba(20, 83, 45, 0.35)', delay: '1.5s' },
+  { cx: 824, cy: 17, color: '#dc2626', glow: 'rgba(220, 38, 38, 0.65)', delay: '2.4s' },
+  { cx: 912, cy: 12, color: '#16a34a', glow: 'rgba(22, 163, 74, 0.6)', delay: '0.9s' },
+  { cx: 1000, cy: 18, color: '#ffffff', glow: 'rgba(220, 38, 38, 0.35)', delay: '1.7s' },
+  { cx: 1088, cy: 14, color: '#dc2626', glow: 'rgba(220, 38, 38, 0.65)', delay: '0.5s' },
+  { cx: 1176, cy: 17, color: '#16a34a', glow: 'rgba(22, 163, 74, 0.6)', delay: '2.0s' },
+  { cx: 1264, cy: 11, color: '#ffffff', glow: 'rgba(20, 83, 45, 0.35)', delay: '1.2s' },
+  { cx: 1352, cy: 16, color: '#dc2626', glow: 'rgba(220, 38, 38, 0.65)', delay: '0.3s' },
+  { cx: 1404, cy: 12, color: '#16a34a', glow: 'rgba(22, 163, 74, 0.6)', delay: '1.6s' },
 ];
 
 export const ChristmasAtmosphere: React.FC = () => {
@@ -99,7 +99,7 @@ export const ChristmasAtmosphere: React.FC = () => {
           <path
             d="M0,4 Q120,21 240,7 T480,10 T720,14 T960,9 T1200,14 T1440,6"
             fill="none"
-            stroke="#165239"
+            stroke="#15803d"
             strokeOpacity="0.45"
             strokeWidth="1.4"
           />
@@ -112,7 +112,7 @@ export const ChristmasAtmosphere: React.FC = () => {
                 width="3.2"
                 height="3"
                 rx="0.8"
-                fill="#165239"
+                fill="#14532d"
               />
               <circle
                 cx={b.cx}
@@ -167,10 +167,10 @@ export const ChristmasAtmosphere: React.FC = () => {
           onClick={toggleSnow}
           title={snowEnabled ? 'Pausar nieve navideña' : 'Activar nieve navideña'}
           aria-label={snowEnabled ? 'Pausar nieve navideña' : 'Activar nieve navideña'}
-          className="hidden sm:inline-flex fixed bottom-4 right-4 z-40 items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#0d3324]/90 hover:bg-[#165239] text-[#f8e6b0] border border-[#d4a23e]/40 shadow-md backdrop-blur-xs transition-all cursor-pointer"
+          className="hidden sm:inline-flex fixed bottom-4 right-4 z-40 items-center gap-1.5 px-2.5 py-1.5 rounded-full text-[11px] font-semibold bg-[#c81e1e] hover:bg-[#991b1b] text-white border border-white/50 shadow-md backdrop-blur-xs transition-all cursor-pointer"
           id="kaha-xmas-snow-toggle"
         >
-          <Snowflake className={`w-3.5 h-3.5 ${snowEnabled ? 'text-[#f3c65f]' : 'text-white/50'}`} />
+          <Snowflake className={`w-3.5 h-3.5 ${snowEnabled ? 'text-white' : 'text-white/60'}`} />
           <span>{snowEnabled ? 'Nieve' : 'Sin nieve'}</span>
         </button>
       )}
