@@ -11,18 +11,23 @@ interface LogoKahaNavidadProps {
 /**
  * Logo oficial de KAHA GYM con un gorro navideño vectorial delicado
  * posado sobre la esquina superior derecha.
+ * `className` controla el tamaño del contenedor (ej: "w-8 h-8", "w-12 h-12").
  */
 export const LogoKahaNavidad: React.FC<LogoKahaNavidadProps> = ({
-  className = 'w-8 h-8 rounded-xl object-contain shrink-0',
+  className = 'w-8 h-8 rounded-xl',
   hatClassName = '-top-2.5 -right-2 w-6 h-6',
   alt = 'KAHA GYM'
 }) => {
   return (
-    <span className="relative inline-flex items-center justify-center shrink-0">
-      <img src={logoKaha} alt={alt} className={className} />
+    <span className={`relative inline-flex items-center justify-center shrink-0 ${className}`}>
+      <img
+        src={logoKaha}
+        alt={alt}
+        className="w-full h-full object-contain rounded-[inherit]"
+      />
       <svg
         viewBox="0 0 36 36"
-        className={`absolute pointer-events-none drop-shadow-xs rotate-[14deg] ${hatClassName}`}
+        className={`absolute pointer-events-none drop-shadow-xs rotate-[14deg] z-10 ${hatClassName}`}
         aria-hidden="true"
       >
         {/* Gorro rojo carmesí con caída suave */}
@@ -44,7 +49,7 @@ export const LogoKahaNavidad: React.FC<LogoKahaNavidadProps> = ({
           height="5.2"
           rx="2.6"
           fill="#ffffff"
-          stroke="#e7e2d5"
+          stroke="#e2ddd0"
           strokeWidth="0.9"
         />
         {/* Pompón */}
@@ -53,11 +58,11 @@ export const LogoKahaNavidad: React.FC<LogoKahaNavidadProps> = ({
           cy="16.5"
           r="3.2"
           fill="#ffffff"
-          stroke="#e7e2d5"
+          stroke="#e2ddd0"
           strokeWidth="0.9"
         />
         {/* Destello dorado discreto */}
-        <circle cx="15" cy="14" r="1.1" fill="#f3c65f" opacity="0.85" />
+        <circle cx="15" cy="14" r="1.2" fill="#f3c65f" opacity="0.9" />
       </svg>
     </span>
   );

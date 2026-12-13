@@ -152,8 +152,8 @@ export const GoogleSignIn: React.FC = () => {
           <div className="flex flex-col justify-center items-center gap-3 pt-1">
             <div className="w-18 h-18 rounded-2xl bg-white border border-[#e6e3d8] shadow-md p-2.5 flex items-center justify-center ring-4 ring-[#165239]/10">
               <LogoKahaNavidad
-                className="w-full h-full object-contain"
-                hatClassName="-top-4 -right-3.5 w-9 h-9"
+                className="w-12 h-12 rounded-xl"
+                hatClassName="-top-4.5 -right-4 w-8 h-8"
                 alt="KAHA GYM Logo"
               />
             </div>
