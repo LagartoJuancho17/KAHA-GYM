@@ -197,9 +197,11 @@ interface GymContextType {
   guardarPRSocio: (params: {
     cliente_id: string;
     ejercicio_id: string;
+    marca_base?: { reps: RepMaxKey; peso: number | null } | null;
     rm_1?: number | null;
     rm_2?: number | null;
     rm_3?: number | null;
+    rm_4?: number | null;
     rm_5?: number | null;
     fecha?: string;
     nota?: string;
@@ -1409,7 +1411,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             rm_1: r.rm_1 != null ? Number(r.rm_1) : null,
             rm_2: r.rm_2 != null ? Number(r.rm_2) : null,
             rm_3: r.rm_3 != null ? Number(r.rm_3) : null,
+            rm_4: r.rm_4 != null ? Number(r.rm_4) : null,
             rm_5: r.rm_5 != null ? Number(r.rm_5) : null,
+            rm_base_reps: r.rm_base_reps != null ? Number(r.rm_base_reps) as RepMaxKey : null,
+            rm_base_peso: r.rm_base_peso != null ? Number(r.rm_base_peso) : null,
             historial: Array.isArray(r.historial) ? r.historial : [],
             actualizado_at: r.actualizado_at || new Date().toISOString()
           }));
@@ -1457,7 +1462,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 rm_1: reg.rm_1,
                 rm_2: reg.rm_2,
                 rm_3: reg.rm_3,
+                rm_4: reg.rm_4 ?? null,
                 rm_5: reg.rm_5,
+                rm_base_reps: reg.rm_base_reps ?? null,
+                rm_base_peso: reg.rm_base_peso ?? null,
                 registro: reg
               },
               creado_at: reg.actualizado_at || new Date().toISOString()
@@ -6742,9 +6750,11 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const guardarPRSocio = async (params: {
         cliente_id: string;
         ejercicio_id: string;
+        marca_base?: { reps: RepMaxKey; peso: number | null } | null;
         rm_1?: number | null;
         rm_2?: number | null;
         rm_3?: number | null;
+        rm_4?: number | null;
         rm_5?: number | null;
         fecha?: string;
         nota?: string;
@@ -6761,9 +6771,11 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           actual,
           cliente_id,
           ejercicio_id,
+          marca_base: params.marca_base,
           rm_1: params.rm_1,
           rm_2: params.rm_2,
           rm_3: params.rm_3,
+          rm_4: params.rm_4,
           rm_5: params.rm_5,
           fecha: params.fecha || hoyArgentina(),
           nota: params.nota,
@@ -6804,10 +6816,14 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             ejercicio_id,
             socio: cli ? `${cli.nombre} ${cli.apellido}` : cliente_id,
             ejercicio: ej?.nombre || ejercicio_id,
+            marca_base: params.marca_base ?? null,
             rm_1: actualizado.rm_1,
             rm_2: actualizado.rm_2,
             rm_3: actualizado.rm_3,
+            rm_4: actualizado.rm_4 ?? null,
             rm_5: actualizado.rm_5,
+            rm_base_reps: actualizado.rm_base_reps ?? null,
+            rm_base_peso: actualizado.rm_base_peso ?? null,
             fecha: params.fecha || hoyArgentina(),
             nota: params.nota,
             registro: actualizado
@@ -6815,7 +6831,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           googleUser?.email
         );
 
-        addToast('success', `Marcas de ${ej?.nombre || 'ejercicio'} guardadas correctamente.`);
+        addToast('success', `Marcas de ${ej?.nombre || 'ejercicio'} guardadas y planilla recalculada.`);
         return { success: true, message: 'PRs actualizados correctamente.', registro: actualizado };
       };
 

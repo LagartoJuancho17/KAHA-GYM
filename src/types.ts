@@ -238,7 +238,7 @@ export interface Feriado {
   creado_at: string;
 }
 
-export type RepMaxKey = 1 | 2 | 3 | 5;
+export type RepMaxKey = 1 | 2 | 3 | 4 | 5;
 
 export interface EjercicioPR {
   id: string;
@@ -255,7 +255,7 @@ export interface EjercicioPR {
 export interface HistorialPRItem {
   id: string;
   fecha: string; // 'YYYY-MM-DD'
-  reps: RepMaxKey; // 1, 2, 3 o 5
+  reps: RepMaxKey; // 1, 2, 3, 4 o 5
   peso: number;
   nota?: string;
   registrado_por?: string; // email del socio o admin
@@ -269,7 +269,10 @@ export interface SocioEjercicioPR {
   rm_1?: number | null; // 1 REP MAX
   rm_2?: number | null; // 2 REP MAX
   rm_3?: number | null; // 3 REP MAX
+  rm_4?: number | null; // 4 REP MAX
   rm_5?: number | null; // 5 REP MAX
+  rm_base_reps?: RepMaxKey | null; // RM real ingresado desde el cual se calculan el resto y la planilla
+  rm_base_peso?: number | null; // Peso real ingresado en rm_base_reps
   historial: HistorialPRItem[];
   actualizado_at: string;
 }

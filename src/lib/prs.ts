@@ -15,7 +15,30 @@ export const PORCENTAJES_PR: readonly number[] = [
   45,  40,  35, 30
 ];
 
-export const REP_MAX_KEYS: readonly RepMaxKey[] = [1, 2, 3, 5];
+export const PORCENTAJES_PR_SUBIDA: readonly number[] = [
+  30,  35,  40,  45,
+  50,  55,  60,  65,
+  70,  75,  80,  85,
+  90,  95,  100, 105
+];
+
+export const REP_MAX_KEYS: readonly RepMaxKey[] = [1, 2, 3, 4, 5];
+
+/**
+ * Coeficientes NSCA estándar de % del 1RM para 1 a 5 repeticiones máximas.
+ * Permiten calcular el 1RM teórico y estimar el resto de las marcas (1 a 5 RM)
+ * desde cualquier peso real levantado.
+ */
+export const COEFICIENTES_RM: Record<RepMaxKey, number> = {
+  1: 1.0,
+  2: 0.95,
+  3: 0.93,
+  4: 0.9,
+  5: 0.87
+};
+
+export type OrdenPlanillaPR = 'SUBIDA' | 'BAJADA';
+export type ZonaTrabajoPR = 'CALENTAMIENTO' | 'TECNICA' | 'FUERZA' | 'MAXIMO';
 
 export const DEFAULT_EJERCICIOS_PR: EjercicioPR[] = [
   {
@@ -80,10 +103,92 @@ export interface CeldaPorcentajePR {
   peso: number | null;
   pesoFormateado: string;
   esCienPorciento: boolean;
+  zona: ZonaTrabajoPR;
+  repsSugeridas: string;
+}
+
+export interface RMCalculadoPR {
+  reps: RepMaxKey;
+  peso: number | null;
+  pesoFormateado: string;
+  porcentaje1RM: number;
+  esBase: boolean;
+  esTeorico: boolean;
+}
+
+export interface PerfilPRCalculado {
+  tieneMarca: boolean;
+  baseReps: RepMaxKey | null;
+  basePeso: number | null;
+  oneRm: number | null;
+  oneRmEsTeorico: boolean;
+  rms: RMCalculadoPR[];
+}
+
+function redondearPeso1(valor: number): number {
+  return Math.round(valor * 10) / 10;
+}
+
+function sanitizarPesoPR(v: number | null | undefined): number | null {
+  return typeof v === 'number' && Number.isFinite(v) && v > 0 ? redondearPeso1(v) : null;
+}
+
+export function esRepMaxKey(valor: unknown): valor is RepMaxKey {
+  return valor === 1 || valor === 2 || valor === 3 || valor === 4 || valor === 5;
+}
+
+export function calcular1RMTeorico(peso: number | null | undefined, reps: RepMaxKey): number | null {
+  const pesoValido = sanitizarPesoPR(peso);
+  if (pesoValido === null) return null;
+  if (reps === 1) return pesoValido;
+  const coef = COEFICIENTES_RM[reps];
+  return redondearPeso1(pesoValido / coef);
+}
+
+export function calcularRMsDesdeMarca(
+  peso: number | null | undefined,
+  reps: RepMaxKey
+): {
+  oneRm: number | null;
+  rm_1: number | null;
+  rm_2: number | null;
+  rm_3: number | null;
+  rm_4: number | null;
+  rm_5: number | null;
+  rm_base_reps: RepMaxKey | null;
+  rm_base_peso: number | null;
+} {
+  const pesoValido = sanitizarPesoPR(peso);
+  if (pesoValido === null) {
+    return {
+      oneRm: null,
+      rm_1: null,
+      rm_2: null,
+      rm_3: null,
+      rm_4: null,
+      rm_5: null,
+      rm_base_reps: null,
+      rm_base_peso: null
+    };
+  }
+  const oneRm = calcular1RMTeorico(pesoValido, reps)!;
+  const para = (r: RepMaxKey): number =>
+    r === reps ? pesoValido : redondearPeso1(oneRm * COEFICIENTES_RM[r]);
+
+  return {
+    oneRm,
+    rm_1: para(1),
+    rm_2: para(2),
+    rm_3: para(3),
+    rm_4: para(4),
+    rm_5: para(5),
+    rm_base_reps: reps,
+    rm_base_peso: pesoValido
+  };
 }
 
 export function obtenerPesoPorReps(
-  registro: Pick<SocioEjercicioPR, 'rm_1' | 'rm_2' | 'rm_3' | 'rm_5'> | null | undefined,
+  registro: Pick<SocioEjercicioPR, 'rm_1' | 'rm_2' | 'rm_3' | 'rm_4' | 'rm_5'> | null | undefined,
   reps: RepMaxKey
 ): number | null {
   if (!registro) return null;
@@ -91,10 +196,113 @@ export function obtenerPesoPorReps(
     1: registro.rm_1,
     2: registro.rm_2,
     3: registro.rm_3,
+    4: registro.rm_4,
     5: registro.rm_5
   };
-  const val = map[reps];
-  return typeof val === 'number' && Number.isFinite(val) && val > 0 ? val : null;
+  return sanitizarPesoPR(map[reps]);
+}
+
+/**
+ * Resuelve el perfil completo de 1 a 5 RM y el 1RM efectivo (real o teórico)
+ * a partir de un registro (nuevo con `rm_base_reps` o legado con RMs sueltos).
+ */
+export function resolverPerfilPR(
+  registro:
+    | Pick<
+        SocioEjercicioPR,
+        'rm_1' | 'rm_2' | 'rm_3' | 'rm_4' | 'rm_5' | 'rm_base_reps' | 'rm_base_peso'
+      >
+    | null
+    | undefined
+): PerfilPRCalculado {
+  const vacio: PerfilPRCalculado = {
+    tieneMarca: false,
+    baseReps: null,
+    basePeso: null,
+    oneRm: null,
+    oneRmEsTeorico: false,
+    rms: REP_MAX_KEYS.map((r) => ({
+      reps: r,
+      peso: null,
+      pesoFormateado: '--',
+      porcentaje1RM: Math.round(COEFICIENTES_RM[r] * 100),
+      esBase: false,
+      esTeorico: false
+    }))
+  };
+
+  if (!registro) return vacio;
+
+  // Caso 1: registro con marca base explícita (1, 2, 3, 4 o 5 RM)
+  if (esRepMaxKey(registro.rm_base_reps)) {
+    const baseReps = registro.rm_base_reps;
+    const basePeso = sanitizarPesoPR(registro.rm_base_peso) ?? obtenerPesoPorReps(registro, baseReps);
+    if (basePeso !== null) {
+      const calc = calcularRMsDesdeMarca(basePeso, baseReps);
+      const calcMap: Record<RepMaxKey, number | null> = {
+        1: calc.rm_1,
+        2: calc.rm_2,
+        3: calc.rm_3,
+        4: calc.rm_4,
+        5: calc.rm_5
+      };
+      return {
+        tieneMarca: true,
+        baseReps,
+        basePeso,
+        oneRm: calc.oneRm,
+        oneRmEsTeorico: baseReps !== 1,
+        rms: REP_MAX_KEYS.map((r) => {
+          const peso = calcMap[r];
+          const esBase = r === baseReps;
+          return {
+            reps: r,
+            peso,
+            pesoFormateado: formatearPesoPR(peso),
+            porcentaje1RM: Math.round(COEFICIENTES_RM[r] * 100),
+            esBase,
+            esTeorico: !esBase
+          };
+        })
+      };
+    }
+  }
+
+  // Caso 2: compatibilidad con registros legados (sin rm_base_reps)
+  let baseReps: RepMaxKey | null = null;
+  let basePeso: number | null = null;
+  for (const r of REP_MAX_KEYS) {
+    const p = obtenerPesoPorReps(registro, r);
+    if (p !== null) {
+      baseReps = r;
+      basePeso = p;
+      break;
+    }
+  }
+
+  if (baseReps === null || basePeso === null) return vacio;
+
+  const oneRm = calcular1RMTeorico(basePeso, baseReps)!;
+  return {
+    tieneMarca: true,
+    baseReps,
+    basePeso,
+    oneRm,
+    oneRmEsTeorico: baseReps !== 1,
+    rms: REP_MAX_KEYS.map((r) => {
+      const guardado = obtenerPesoPorReps(registro, r);
+      const esBase = r === baseReps;
+      const peso = guardado ?? redondearPeso1(oneRm * COEFICIENTES_RM[r]);
+      return {
+        reps: r,
+        peso,
+        pesoFormateado: formatearPesoPR(peso),
+        porcentaje1RM: Math.round(COEFICIENTES_RM[r] * 100),
+        esBase,
+        esTeorico: guardado === null
+      };
+    })
+  };
 }
 
 export function formatearPesoPR(peso: number | null | undefined): string {
@@ -103,24 +311,56 @@ export function formatearPesoPR(peso: number | null | undefined): string {
   return Number.isInteger(redondeado) ? String(redondeado) : redondeado.toFixed(1).replace('.', ',');
 }
 
-export function calcularTablaPorcentajes(pesoBase: number | null | undefined): CeldaPorcentajePR[] {
-  const baseValida = typeof pesoBase === 'number' && Number.isFinite(pesoBase) && pesoBase > 0 ? pesoBase : null;
-  return PORCENTAJES_PR.map((porcentaje) => {
+function obtenerZonaYRepsPorcentaje(porcentaje: number): {
+  zona: ZonaTrabajoPR;
+  repsSugeridas: string;
+} {
+  if (porcentaje <= 55) {
+    return { zona: 'CALENTAMIENTO', repsSugeridas: '8-10 reps' };
+  }
+  if (porcentaje <= 75) {
+    return { zona: 'TECNICA', repsSugeridas: '5-6 reps' };
+  }
+  if (porcentaje <= 90) {
+    return { zona: 'FUERZA', repsSugeridas: '2-4 reps' };
+  }
+  if (porcentaje === 95) {
+    return { zona: 'MAXIMO', repsSugeridas: '1-2 reps' };
+  }
+  if (porcentaje === 100) {
+    return { zona: 'MAXIMO', repsSugeridas: '1 RM' };
+  }
+  return { zona: 'MAXIMO', repsSugeridas: 'Intento PR' };
+}
+
+export function calcularTablaPorcentajes(
+  pesoBase: number | null | undefined,
+  orden: OrdenPlanillaPR = 'BAJADA'
+): CeldaPorcentajePR[] {
+  const baseValida = sanitizarPesoPR(pesoBase);
+  const lista = orden === 'SUBIDA' ? PORCENTAJES_PR_SUBIDA : PORCENTAJES_PR;
+
+  return lista.map((porcentaje) => {
+    const { zona, repsSugeridas } = obtenerZonaYRepsPorcentaje(porcentaje);
     if (baseValida === null) {
       return {
         porcentaje,
         peso: null,
         pesoFormateado: '--',
-        esCienPorciento: porcentaje === 100
+        esCienPorciento: porcentaje === 100,
+        zona,
+        repsSugeridas
       };
     }
     const raw = (baseValida * porcentaje) / 100;
-    const redondeado = Math.round(raw * 10) / 10;
+    const redondeado = redondearPeso1(raw);
     return {
       porcentaje,
       peso: redondeado,
       pesoFormateado: formatearPesoPR(redondeado),
-      esCienPorciento: porcentaje === 100
+      esCienPorciento: porcentaje === 100,
+      zona,
+      repsSugeridas
     };
   });
 }
@@ -140,10 +380,14 @@ export function aplicarActualizacionPR(params: {
   actual?: SocioEjercicioPR | null;
   cliente_id: string;
   ejercicio_id: string;
+  marca_base?: { reps: RepMaxKey; peso: number | null } | null;
   rm_1?: number | null;
   rm_2?: number | null;
   rm_3?: number | null;
+  rm_4?: number | null;
   rm_5?: number | null;
+  rm_base_reps?: RepMaxKey | null;
+  rm_base_peso?: number | null;
   fecha?: string;
   nota?: string;
   registrado_por?: string;
@@ -152,33 +396,98 @@ export function aplicarActualizacionPR(params: {
     actual,
     cliente_id,
     ejercicio_id,
+    marca_base,
     fecha = new Date().toISOString().slice(0, 10),
     nota,
     registrado_por
   } = params;
 
-  const sanitize = (v: number | null | undefined): number | null =>
-    typeof v === 'number' && Number.isFinite(v) && v > 0 ? Math.round(v * 10) / 10 : null;
+  const nowIso = new Date().toISOString();
+  const historialPrevio = Array.isArray(actual?.historial) ? actual!.historial : [];
 
-  const nextRm1 = params.rm_1 !== undefined ? sanitize(params.rm_1) : sanitize(actual?.rm_1);
-  const nextRm2 = params.rm_2 !== undefined ? sanitize(params.rm_2) : sanitize(actual?.rm_2);
-  const nextRm3 = params.rm_3 !== undefined ? sanitize(params.rm_3) : sanitize(actual?.rm_3);
-  const nextRm5 = params.rm_5 !== undefined ? sanitize(params.rm_5) : sanitize(actual?.rm_5);
+  // Modo unificado: se ingresa el peso hecho en 1, 2, 3, 4 o 5 RM y se calculan los 5 automáticamente
+  if (marca_base && esRepMaxKey(marca_base.reps)) {
+    const pesoReal = sanitizarPesoPR(marca_base.peso);
+    if (pesoReal === null) {
+      return {
+        id: `${cliente_id}__${ejercicio_id}`,
+        cliente_id,
+        ejercicio_id,
+        rm_1: null,
+        rm_2: null,
+        rm_3: null,
+        rm_4: null,
+        rm_5: null,
+        rm_base_reps: null,
+        rm_base_peso: null,
+        historial: historialPrevio,
+        actualizado_at: nowIso
+      };
+    }
+
+    const calc = calcularRMsDesdeMarca(pesoReal, marca_base.reps);
+    const prevBasePeso =
+      actual?.rm_base_reps === marca_base.reps
+        ? sanitizarPesoPR(actual.rm_base_peso) ?? obtenerPesoPorReps(actual, marca_base.reps)
+        : obtenerPesoPorReps(actual, marca_base.reps);
+
+    const cambioMarca =
+      actual?.rm_base_reps !== marca_base.reps ||
+      prevBasePeso !== pesoReal ||
+      Boolean(nota?.trim());
+
+    const nuevosItems: HistorialPRItem[] = cambioMarca
+      ? [
+          {
+            id: `hist-${Date.now()}-${marca_base.reps}-${Math.random().toString(36).slice(2, 6)}`,
+            fecha,
+            reps: marca_base.reps,
+            peso: pesoReal,
+            nota: nota?.trim() || undefined,
+            registrado_por,
+            creado_at: nowIso
+          }
+        ]
+      : [];
+
+    return {
+      id: `${cliente_id}__${ejercicio_id}`,
+      cliente_id,
+      ejercicio_id,
+      rm_1: calc.rm_1,
+      rm_2: calc.rm_2,
+      rm_3: calc.rm_3,
+      rm_4: calc.rm_4,
+      rm_5: calc.rm_5,
+      rm_base_reps: calc.rm_base_reps,
+      rm_base_peso: calc.rm_base_peso,
+      historial: [...nuevosItems, ...historialPrevio],
+      actualizado_at: nowIso
+    };
+  }
+
+  // Modo legado / explícito (mantiene compatibilidad con logs históricos)
+  const nextRm1 = params.rm_1 !== undefined ? sanitizarPesoPR(params.rm_1) : sanitizarPesoPR(actual?.rm_1);
+  const nextRm2 = params.rm_2 !== undefined ? sanitizarPesoPR(params.rm_2) : sanitizarPesoPR(actual?.rm_2);
+  const nextRm3 = params.rm_3 !== undefined ? sanitizarPesoPR(params.rm_3) : sanitizarPesoPR(actual?.rm_3);
+  const nextRm4 = params.rm_4 !== undefined ? sanitizarPesoPR(params.rm_4) : sanitizarPesoPR(actual?.rm_4);
+  const nextRm5 = params.rm_5 !== undefined ? sanitizarPesoPR(params.rm_5) : sanitizarPesoPR(actual?.rm_5);
 
   const prevMap: Record<RepMaxKey, number | null> = {
-    1: sanitize(actual?.rm_1),
-    2: sanitize(actual?.rm_2),
-    3: sanitize(actual?.rm_3),
-    5: sanitize(actual?.rm_5)
+    1: sanitizarPesoPR(actual?.rm_1),
+    2: sanitizarPesoPR(actual?.rm_2),
+    3: sanitizarPesoPR(actual?.rm_3),
+    4: sanitizarPesoPR(actual?.rm_4),
+    5: sanitizarPesoPR(actual?.rm_5)
   };
   const nextMap: Record<RepMaxKey, number | null> = {
     1: nextRm1,
     2: nextRm2,
     3: nextRm3,
+    4: nextRm4,
     5: nextRm5
   };
 
-  const nowIso = new Date().toISOString();
   const nuevosItems: HistorialPRItem[] = [];
 
   for (const r of REP_MAX_KEYS) {
@@ -196,8 +505,6 @@ export function aplicarActualizacionPR(params: {
     }
   }
 
-  const historialPrevio = Array.isArray(actual?.historial) ? actual!.historial : [];
-
   return {
     id: `${cliente_id}__${ejercicio_id}`,
     cliente_id,
@@ -205,7 +512,16 @@ export function aplicarActualizacionPR(params: {
     rm_1: nextRm1,
     rm_2: nextRm2,
     rm_3: nextRm3,
+    rm_4: nextRm4,
     rm_5: nextRm5,
+    rm_base_reps:
+      params.rm_base_reps !== undefined
+        ? params.rm_base_reps
+        : (actual?.rm_base_reps ?? null),
+    rm_base_peso:
+      params.rm_base_peso !== undefined
+        ? sanitizarPesoPR(params.rm_base_peso)
+        : (actual?.rm_base_peso ?? null),
     historial: [...nuevosItems, ...historialPrevio],
     actualizado_at: nowIso
   };
@@ -450,14 +766,31 @@ export function reconstruirPRsDesdeAuditLogs(params: {
       const previo = registrosDesdeLogs.get(recordId) || null;
       const fechaLog = (det.fecha || String(log.creado_at || '').slice(0, 10)) || new Date().toISOString().slice(0, 10);
 
+      const marcaBaseLog =
+        det.marca_base && esRepMaxKey(det.marca_base.reps)
+          ? { reps: det.marca_base.reps as RepMaxKey, peso: det.marca_base.peso }
+          : esRepMaxKey(det.rm_base_reps ?? det.registro?.rm_base_reps)
+            ? {
+                reps: (det.rm_base_reps ?? det.registro?.rm_base_reps) as RepMaxKey,
+                peso:
+                  det.rm_base_peso !== undefined
+                    ? det.rm_base_peso
+                    : det.registro?.rm_base_peso
+              }
+            : null;
+
       const actualizado = aplicarActualizacionPR({
         actual: previo,
         cliente_id,
         ejercicio_id,
+        marca_base: marcaBaseLog,
         rm_1: det.rm_1 !== undefined ? det.rm_1 : det.registro?.rm_1,
         rm_2: det.rm_2 !== undefined ? det.rm_2 : det.registro?.rm_2,
         rm_3: det.rm_3 !== undefined ? det.rm_3 : det.registro?.rm_3,
+        rm_4: det.rm_4 !== undefined ? det.rm_4 : det.registro?.rm_4,
         rm_5: det.rm_5 !== undefined ? det.rm_5 : det.registro?.rm_5,
+        rm_base_reps: det.rm_base_reps ?? det.registro?.rm_base_reps,
+        rm_base_peso: det.rm_base_peso ?? det.registro?.rm_base_peso,
         fecha: fechaLog,
         nota: det.nota || det.registro?.nota,
         registrado_por: log.usuario_email || det.registrado_por || 'socio@kaha.fit'
@@ -526,7 +859,9 @@ export function reconstruirPRsDesdeAuditLogs(params: {
         (enLogs.rm_1 ?? null) === (localReg.rm_1 ?? null) &&
         (enLogs.rm_2 ?? null) === (localReg.rm_2 ?? null) &&
         (enLogs.rm_3 ?? null) === (localReg.rm_3 ?? null) &&
-        (enLogs.rm_5 ?? null) === (localReg.rm_5 ?? null);
+        (enLogs.rm_4 ?? null) === (localReg.rm_4 ?? null) &&
+        (enLogs.rm_5 ?? null) === (localReg.rm_5 ?? null) &&
+        (enLogs.rm_base_reps ?? null) === (localReg.rm_base_reps ?? null);
 
       if (!mismosRMs && String(localReg.actualizado_at || '') > String(enLogs.actualizado_at || '')) {
         registrosFinalesMap.set(recordId, { ...localReg, id: recordId });

@@ -7,7 +7,8 @@ import { SocioPRView } from './SocioPRView';
 import {
   formatearPesoPR,
   formatearFechaRutinaPR,
-  obtenerMejorTiempoSegundos
+  obtenerMejorTiempoSegundos,
+  resolverPerfilPR
 } from '../../lib/prs';
 import {
   Dumbbell,
@@ -423,7 +424,8 @@ export const AdminPRControl: React.FC = () => {
                       r => r.cliente_id === socioSeleccionado.id
                     );
                     const r = regsSocio.find(x => x.ejercicio_id === ej.id);
-                    const val = r?.rm_1;
+                    const perfil = resolverPerfilPR(r);
+                    const val = perfil.oneRm;
                     return (
                       <span
                         key={ej.id}

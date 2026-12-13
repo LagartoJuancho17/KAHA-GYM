@@ -13,7 +13,7 @@ import { SocioPerfil } from './SocioPerfil';
 import { SocioPagos } from './SocioPagos';
 import { SocioNovedades } from './SocioNovedades';
 import { SocioPRView } from '../PRs/SocioPRView';
-import { formatearPesoPR } from '../../lib/prs';
+import { formatearPesoPR, resolverPerfilPR } from '../../lib/prs';
 import { SocioPaymentChoiceModal } from './SocioPaymentChoiceModal';
 import { SocioWaitlistPromotedModal } from './SocioWaitlistPromotedModal';
 import { OnboardingModal } from '../Onboarding/OnboardingModal';
@@ -495,6 +495,7 @@ export const SocioPanel: React.FC = () => {
                   const reg = registrosPR.find(
                     r => r.cliente_id === socio.id && r.ejercicio_id === ej.id
                   );
+                  const perfil = resolverPerfilPR(reg);
                   return (
                     <div
                       key={ej.id}
@@ -504,10 +505,10 @@ export const SocioPanel: React.FC = () => {
                         {ej.nombre}
                       </span>
                       <span className="text-lg font-black text-zinc-900 block mt-0.5 font-sans">
-                        {formatearPesoPR(reg?.rm_1)}
+                        {formatearPesoPR(perfil.oneRm)}
                       </span>
                       <span className="text-[9px] font-mono text-slate-400 uppercase">
-                        1 REP MAX ({ej.unidad || 'kg'})
+                        {perfil.oneRmEsTeorico ? '1 RM TEÓRICO' : '1 REP MAX'} ({ej.unidad || 'kg'})
                       </span>
                     </div>
                   );
