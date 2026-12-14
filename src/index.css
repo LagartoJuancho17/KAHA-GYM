@@ -320,10 +320,87 @@ h1, h2, h3, h4 {
   background: linear-gradient(90deg, #14532d 0%, #15803d 32%, #ffffff 48%, #ffffff 52%, #c81e1e 68%, #991b1b 100%);
 }
 
+@keyframes xmasSantaFlyLTR {
+  0% {
+    transform: translate3d(-440px, 0, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.92;
+  }
+  94% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(calc(100vw + 440px), 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes xmasSantaFlyRTL {
+  0% {
+    transform: translate3d(calc(100vw + 440px), 0, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.92;
+  }
+  94% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(-440px, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes xmasSantaBob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) rotate(-1.5deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(1.8deg);
+  }
+}
+
+@keyframes xmasSparkleDrift {
+  0% {
+    opacity: 0.9;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-34px, 10px, 0) scale(0.2);
+  }
+}
+
+.xmas-santa-ltr {
+  will-change: transform, opacity;
+  animation: xmasSantaFlyLTR 11.5s linear forwards;
+}
+
+.xmas-santa-rtl {
+  will-change: transform, opacity;
+  animation: xmasSantaFlyRTL 11.5s linear forwards;
+}
+
+.xmas-santa-bob {
+  will-change: transform;
+  animation: xmasSantaBob 2.8s ease-in-out infinite;
+}
+
+.xmas-santa-sparkle {
+  animation: xmasSparkleDrift 1.4s ease-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .xmas-bulb-halo,
   .xmas-bulb-core,
-  .xmas-snowflake {
+  .xmas-snowflake,
+  .xmas-santa-ltr,
+  .xmas-santa-rtl,
+  .xmas-santa-bob,
+  .xmas-santa-sparkle {
     animation: none !important;
   }
 }

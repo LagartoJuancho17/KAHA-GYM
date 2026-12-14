@@ -1,6 +1,7 @@
 // src/components/Common/ChristmasAtmosphere.tsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Snowflake } from 'lucide-react';
+import santaSleighSvg from '../../assets/santa-sleigh.svg';
 
 interface Flake {
   id: number;
@@ -10,6 +11,12 @@ interface Flake {
   delay: number;
   opacity: number;
   sway: number;
+}
+
+interface SantaFlight {
+  key: number;
+  dir: 'ltr' | 'rtl';
+  topPct: number;
 }
 
 const BULBS = [
@@ -43,6 +50,8 @@ export const ChristmasAtmosphere: React.FC = () => {
   });
 
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [santaFlight, setSantaFlight] = useState<SantaFlight | null>(null);
+  const santaCounterRef = useRef(0);
 
   useEffect(() => {
     const mq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -52,6 +61,49 @@ export const ChristmasAtmosphere: React.FC = () => {
     mq.addEventListener?.('change', handler);
     return () => mq.removeEventListener?.('change', handler);
   }, []);
+
+  // Vuelo periódico de Papá Noel en trineo de lado a lado (alternando izquierda↔derecha)
+  useEffect(() => {
+    if (reducedMotion) {
+      setSantaFlight(null);
+      return;
+    }
+
+    let launchTimer: number | undefined;
+    let clearTimer: number | undefined;
+    const heights = [5.5, 9.5, 7, 11.5];
+
+    const scheduleNext = (delayMs: number) => {
+      launchTimer = window.setTimeout(() => {
+        if (document.hidden) {
+          scheduleNext(8000);
+          return;
+        }
+        const idx = santaCounterRef.current;
+        santaCounterRef.current += 1;
+        setSantaFlight({
+          key: idx + 1,
+          dir: idx % 2 === 0 ? 'ltr' : 'rtl',
+          topPct: heights[idx % heights.length]
+        });
+
+        clearTimer = window.setTimeout(() => {
+          setSantaFlight(null);
+          // Reaparece cada ~26-32 segundos
+          const nextPauseMs = 26000 + ((idx * 3700) % 7000);
+          scheduleNext(nextPauseMs);
+        }, 11800);
+      }, delayMs);
+    };
+
+    // Primer vuelo a los 2.5s para que se vea rápido al abrir
+    scheduleNext(2500);
+
+    return () => {
+      if (launchTimer) window.clearTimeout(launchTimer);
+      if (clearTimer) window.clearTimeout(clearTimer);
+    };
+  }, [reducedMotion]);
 
   const toggleSnow = () => {
     setSnowEnabled(prev => {
@@ -134,6 +186,41 @@ export const ChristmasAtmosphere: React.FC = () => {
           ))}
         </svg>
       </div>
+
+      {/* Papá Noel en trineo cruzando de lado a lado cada tanto */}
+      {santaFlight && !reducedMotion && (
+        <div
+          key={santaFlight.key}
+          className={`fixed left-0 z-45 pointer-events-none select-none ${
+            santaFlight.dir === 'ltr' ? 'xmas-santa-ltr' : 'xmas-santa-rtl'
+          }`}
+          style={{ top: `${santaFlight.topPct}%` }}
+          aria-hidden="true"
+          id="kaha-xmas-santa-flyby"
+        >
+          <div className={santaFlight.dir === 'rtl' ? '-scale-x-100' : ''}>
+            <div className="xmas-santa-bob relative flex items-center">
+              {/* Estela sutil de chispas navideñas detrás del trineo */}
+              <span className="xmas-santa-sparkle absolute -left-3 top-1/2 w-1.5 h-1.5 rounded-full bg-[#c81e1e]/75 shadow-[0_0_6px_rgba(200,30,30,0.6)]" />
+              <span
+                className="xmas-santa-sparkle absolute -left-7 top-[42%] w-1.5 h-1.5 rounded-full bg-white shadow-[0_0_6px_rgba(20,83,45,0.45)]"
+                style={{ animationDelay: '0.35s' }}
+              />
+              <span
+                className="xmas-santa-sparkle absolute -left-5 top-[62%] w-1 h-1 rounded-full bg-[#15803d]/70"
+                style={{ animationDelay: '0.7s' }}
+              />
+              <img
+                src={santaSleighSvg}
+                alt=""
+                width={320}
+                height={90}
+                className="w-[210px] sm:w-[290px] lg:w-[340px] h-auto drop-shadow-[0_4px_10px_rgba(20,83,45,0.18)]"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Nieve suave y discreta (respetando prefers-reduced-motion y el toggle del usuario) */}
       {snowEnabled && !reducedMotion && (
