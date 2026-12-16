@@ -5,7 +5,7 @@ import { useGym } from '../../GymContext';
 import { Feriado, TipoFeriado } from '../../types';
 import { 
   X, Calendar, Plus, Trash2, Edit2, Megaphone, Check, AlertTriangle, 
-  Sparkles, CalendarOff, Clock, Search, ShieldAlert, RefreshCw, CheckSquare, Square
+  Sparkles, CalendarOff, Clock, Search, ArrowLeft
 } from 'lucide-react';
 import { formatearFechaFeriado, HORAS_GIMNASIO_ESTANDAR } from '../../lib/feriados';
 import { hoyArgentina } from '../../lib/fechas';
@@ -372,573 +372,611 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-2.5 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in font-sans text-xs">
-      <div 
-        className="bg-white border border-slate-200 rounded-2xl sm:rounded-3xl shadow-2xl max-w-4xl w-full max-h-[92dvh] flex flex-col overflow-hidden relative"
+    <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in font-sans text-xs">
+      <div
+        className="bg-white border border-slate-200 rounded-t-3xl sm:rounded-3xl shadow-2xl max-w-4xl w-full h-[92dvh] sm:h-auto sm:max-h-[92dvh] flex flex-col overflow-hidden relative"
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-feriados-title"
       >
         {/* HEADER */}
-        <div className="p-4 sm:p-6 border-b border-slate-100 flex items-start justify-between bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shadow-inner">
-              <CalendarOff className="w-5 h-5 text-indigo-300" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="modal-feriados-title" className="text-base sm:text-lg font-extrabold text-white tracking-tight">
-                  Configuración de Feriados y Horarios
-                </h2>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/20 font-mono">
-                  Argentina
-                </span>
+        <div className="px-4 py-3.5 sm:p-6 border-b border-slate-100 flex items-center sm:items-start justify-between gap-2 bg-gradient-to-r from-slate-900 via-slate-800 to-indigo-950 text-white shrink-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+            {showForm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingId(null);
+                  setFormError(null);
+                }}
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/15 flex items-center justify-center text-white shrink-0 cursor-pointer transition-colors"
+                title="Volver al listado"
+                aria-label="Volver al listado de feriados"
+              >
+                <ArrowLeft className="w-4 h-4 sm:w-5 sm:h-5" />
+              </button>
+            ) : (
+              <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-indigo-300 shadow-inner shrink-0">
+                <CalendarOff className="w-4 h-4 sm:w-5 sm:h-5 text-indigo-300" />
               </div>
-              <p className="text-[11px] text-slate-300 mt-0.5">
-                Definí feriados de cierre total o días con <strong>horarios especiales/reducidos</strong>. Los turnos fuera de horario quedan suspendidos y los habilitados permiten entrenar.
+            )}
+            <div className="min-w-0">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 id="modal-feriados-title" className="text-sm sm:text-lg font-extrabold text-white tracking-tight truncate">
+                  {showForm
+                    ? (editingId ? 'Editar Feriado / Horario' : 'Registrar Nuevo Feriado')
+                    : 'Configuración de Feriados y Horarios'}
+                </h2>
+                {!showForm && (
+                  <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/30 text-indigo-200 border border-indigo-400/20 font-mono">
+                    Argentina
+                  </span>
+                )}
+              </div>
+              <p className="hidden sm:block text-[11px] text-slate-300 mt-0.5">
+                {showForm
+                  ? 'Completá la fecha, el motivo y definí si el gimnasio cierra o abre con horario especial.'
+                  : <>Definí feriados de cierre total o días con <strong>horarios especiales/reducidos</strong>. Los turnos fuera de horario quedan suspendidos y los habilitados permiten entrenar.</>}
               </p>
             </div>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
-            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent"
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors cursor-pointer border-none bg-transparent shrink-0"
             title="Cerrar modal (Esc)"
+            aria-label="Cerrar modal"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* TOOLBAR CONTROLS */}
-        <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200/80 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            {/* Year Selector */}
-            <div className="flex items-center bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 shadow-2xs">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 mr-1.5" />
-              <label htmlFor="select-feriados-year" className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mr-1.5">Año:</label>
-              <select
-                id="select-feriados-year"
-                value={selectedYear}
-                onChange={e => setSelectedYear(Number(e.target.value))}
-                className="bg-transparent font-bold text-xs text-slate-800 outline-none cursor-pointer border-none"
-              >
-                <option value={2025}>2025</option>
-                <option value={2026}>2026</option>
-                <option value={2027}>2027</option>
-              </select>
-            </div>
-
-            {/* Search Input */}
-            <div className="relative min-w-[160px] sm:min-w-[200px]">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                placeholder="Buscar feriado..."
-                value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 outline-none shadow-2xs"
-              />
-            </div>
-
-            {/* Type Filter */}
-            <select
-              value={filterType}
-              onChange={e => setFilterType(e.target.value)}
-              className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 font-medium outline-none shadow-2xs cursor-pointer"
-            >
-              <option value="TODOS">Todos los tipos</option>
-              <option value="INAMOVIBLE">Inamovibles</option>
-              <option value="TRASLADABLE">Trasladables</option>
-              <option value="PUENTE">Puente Turístico</option>
-              <option value="GIMNASIO">Propio del Gimnasio</option>
-            </select>
-          </div>
-
-          <div className="flex items-center gap-2 ml-auto">
-            {/* Sync National Holidays Button */}
-            <button
-              onClick={handleCargarOficiales}
-              disabled={isSubmitting}
-              className="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
-              title="Cargar o reponer los feriados oficiales de la República Argentina para el año seleccionado"
-            >
-              <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-              <span className="hidden sm:inline">Cargar Feriados</span> Nacionales {selectedYear}
-            </button>
-
-            {/* Add Holiday Button */}
-            <button
-              onClick={handleOpenNew}
-              className="px-3.5 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs transition-all flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 border-none"
-              id="btn-agregar-feriado"
-            >
-              <Plus className="w-4 h-4 text-emerald-400" />
-              <span>Nuevo Feriado</span>
-            </button>
-          </div>
-        </div>
-
-        {/* MODAL FORM SECTION (DRAWER/EXPANDABLE) */}
-        {showForm && (
-          <div className="bg-indigo-50/70 border-b border-indigo-100 p-4 sm:p-5 animate-scale-in shrink-0 overflow-y-auto max-h-[60vh]">
-            <div className="max-w-2xl mx-auto">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-bold text-sm text-indigo-950 flex items-center gap-2">
-                  <Calendar className="w-4 h-4 text-indigo-600" />
-                  {editingId ? 'Editar Feriado / Horario' : 'Agregar Feriado / Horario Especial'}
-                </h3>
-                <button
-                  onClick={() => setShowForm(false)}
-                  className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer border-none bg-transparent"
+        {/* TOOLBAR CONTROLS (solo en vista de listado) */}
+        {!showForm && (
+          <div className="p-3 sm:p-4 bg-slate-50 border-b border-slate-200/80 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-2.5 shrink-0">
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:flex-wrap">
+              {/* Year Selector */}
+              <div className="flex items-center bg-white border border-slate-200 rounded-xl px-2.5 py-2 sm:py-1.5 shadow-2xs">
+                <Calendar className="w-3.5 h-3.5 text-slate-400 mr-1.5 shrink-0" />
+                <label htmlFor="select-feriados-year" className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mr-1.5">Año:</label>
+                <select
+                  id="select-feriados-year"
+                  value={selectedYear}
+                  onChange={e => setSelectedYear(Number(e.target.value))}
+                  className="bg-transparent font-bold text-xs text-slate-800 outline-none cursor-pointer border-none w-full"
                 >
-                  <X className="w-4 h-4" />
-                </button>
+                  <option value={2025}>2025</option>
+                  <option value={2026}>2026</option>
+                  <option value={2027}>2027</option>
+                </select>
               </div>
 
-              {formError && (
-                <div className="mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] font-semibold flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-                  <span>{formError}</span>
-                </div>
-              )}
+              {/* Type Filter */}
+              <select
+                value={filterType}
+                onChange={e => setFilterType(e.target.value)}
+                className="bg-white border border-slate-200 rounded-xl px-2.5 py-2 sm:py-1.5 text-xs text-slate-700 font-medium outline-none shadow-2xs cursor-pointer min-w-0"
+              >
+                <option value="TODOS">Todos los tipos</option>
+                <option value="INAMOVIBLE">Inamovibles</option>
+                <option value="TRASLADABLE">Trasladables</option>
+                <option value="PUENTE">Puente Turístico</option>
+                <option value="GIMNASIO">Propio del Gimnasio</option>
+              </select>
 
-              <form onSubmit={handleSubmitForm} className="space-y-3.5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Fecha del Feriado *
-                    </label>
-                    <input
-                      type="date"
-                      required
-                      value={formData.fecha}
-                      onChange={e => setFormData(prev => ({ ...prev, fecha: e.target.value }))}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-indigo-500 font-mono shadow-2xs"
-                    />
-                  </div>
+              {/* Search Input */}
+              <div className="relative col-span-2 sm:min-w-[200px]">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="Buscar feriado..."
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  className="w-full pl-8 pr-3 py-2 sm:py-1.5 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 placeholder:text-slate-400 outline-none shadow-2xs"
+                />
+              </div>
+            </div>
 
-                  <div>
-                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                      Tipo de Feriado
-                    </label>
-                    <select
-                      value={formData.tipo}
-                      onChange={e => setFormData(prev => ({ ...prev, tipo: e.target.value as TipoFeriado }))}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
-                    >
-                      <option value="INAMOVIBLE">Feriado Inamovible</option>
-                      <option value="TRASLADABLE">Feriado Trasladable</option>
-                      <option value="PUENTE">Feriado Puente Turístico</option>
-                      <option value="GIMNASIO">Propio del Gimnasio / Cierre Extraordinario</option>
-                    </select>
-                  </div>
-                </div>
+            <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:ml-auto">
+              {/* Sync National Holidays Button */}
+              <button
+                type="button"
+                onClick={handleCargarOficiales}
+                disabled={isSubmitting}
+                className="px-3 py-2 sm:py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs border border-indigo-200 transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 disabled:opacity-50"
+                title="Cargar o reponer los feriados oficiales de la República Argentina para el año seleccionado"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <span className="truncate"><span className="hidden sm:inline">Cargar Feriados </span>Nacionales {selectedYear}</span>
+              </button>
 
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Nombre o Motivo *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Ej: Día de la Bandera, Paso a la Inmortalidad, Aniversario KAHA..."
-                    value={formData.nombre}
-                    onChange={e => setFormData(prev => ({ ...prev, nombre: e.target.value }))}
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none focus:border-indigo-500 shadow-2xs"
-                  />
-                </div>
-
-                {/* MODALIDAD DE ATENCIÓN */}
-                <div className="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-3">
-                  <span className="block text-[11px] font-bold text-slate-800">
-                    Modalidad de Atención en este Feriado
-                  </span>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    <label className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      formData.cerrado 
-                        ? 'bg-rose-50 border-rose-300 text-rose-950 font-bold shadow-2xs ring-1 ring-rose-400/30' 
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}>
-                      <input
-                        type="radio"
-                        name="cerrado_toggle"
-                        checked={formData.cerrado}
-                        onChange={() => setFormData(prev => ({ ...prev, cerrado: true }))}
-                        className="mt-0.5 text-rose-600 focus:ring-rose-500"
-                      />
-                      <div>
-                        <span className="block text-xs font-bold text-rose-900">🛑 Gimnasio CERRADO</span>
-                        <span className="block text-[10px] text-slate-500 font-normal">No se dictan clases en ningún horario durante todo el día.</span>
-                      </div>
-                    </label>
-
-                    <label className={`flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition-all ${
-                      !formData.cerrado 
-                        ? 'bg-amber-50 border-amber-300 text-amber-950 font-bold shadow-2xs ring-1 ring-amber-400/30' 
-                        : 'border-slate-200 text-slate-600 hover:bg-slate-50'
-                    }`}>
-                      <input
-                        type="radio"
-                        name="cerrado_toggle"
-                        checked={!formData.cerrado}
-                        onChange={() => setFormData(prev => ({ ...prev, cerrado: false }))}
-                        className="mt-0.5 text-amber-600 focus:ring-amber-500"
-                      />
-                      <div>
-                        <span className="block text-xs font-bold text-amber-900">⚡ Horario Especial / Reducido</span>
-                        <span className="block text-[10px] text-slate-500 font-normal">Abre en turnos seleccionados; los turnos no elegidos quedan cerrados.</span>
-                      </div>
-                    </label>
-                  </div>
-
-                  {/* SELECTOR DE TURNOS HABILITADOS (CUANDO NO ESTÁ CERRADO) */}
-                  {!formData.cerrado && (
-                    <div className="pt-3 border-t border-slate-100 space-y-3 animate-fade-in">
-                      {/* Presets Rápidos */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <label className="text-[10.5px] font-bold text-slate-700 flex items-center gap-1.5">
-                            <Clock className="w-3.5 h-3.5 text-amber-600" />
-                            <span>Plantillas Rápidas de Horario:</span>
-                          </label>
-                          <span className="text-[10px] text-slate-400 font-mono">
-                            {formData.horas_habilitadas.length} de {HORAS_GIMNASIO_ESTANDAR.length} turnos
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => aplicarPresetHoras('MANANA')}
-                            className="px-2 py-1 bg-amber-100/70 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                          >
-                            🌅 Solo Mañana (07:30 a 12:00)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => aplicarPresetHoras('MANANA_REDUCIDA')}
-                            className="px-2 py-1 bg-amber-100/70 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                          >
-                            ☀️ Mañana Reducida (09:30 a 12:00)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => aplicarPresetHoras('TARDE')}
-                            className="px-2 py-1 bg-indigo-100/70 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                          >
-                            🌆 Solo Tarde (15:00 a 21:00)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => aplicarPresetHoras('TARDE_REDUCIDA')}
-                            className="px-2 py-1 bg-indigo-100/70 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                          >
-                            🌆 Tarde Reducida (16:00 a 19:00)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => aplicarPresetHoras('TODAS')}
-                            className="px-2 py-1 bg-emerald-100/70 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                          >
-                            ✓ Todas
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => aplicarPresetHoras('NINGUNA')}
-                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer"
-                          >
-                            ✕ Limpiar
-                          </button>
-                        </div>
-                      </div>
-
-                      {/* Grilla interactiva de turnos */}
-                      <div>
-                        <label className="block text-[10.5px] font-bold text-slate-700 mb-1.5">
-                          Seleccioná qué turnos se dictan en este feriado:
-                        </label>
-                        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-1.5">
-                          {HORAS_GIMNASIO_ESTANDAR.map(hora => {
-                            const isChecked = formData.horas_habilitadas.includes(hora);
-                            return (
-                              <button
-                                key={hora}
-                                type="button"
-                                onClick={() => toggleHoraHabilitada(hora)}
-                                className={`p-1.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 select-none ${
-                                  isChecked
-                                    ? 'bg-emerald-600 text-white border-emerald-600 font-extrabold shadow-2xs scale-102'
-                                    : 'bg-slate-50 text-slate-400 border-slate-200 hover:bg-slate-100 font-semibold opacity-70'
-                                }`}
-                              >
-                                <span className="font-mono text-[11px]">{hora}</span>
-                                <span className={`text-[8px] uppercase tracking-wider ${isChecked ? 'text-emerald-100' : 'text-slate-400'}`}>
-                                  {isChecked ? 'ABRE' : 'CERRADO'}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Texto del Horario Especial */}
-                      <div>
-                        <label className="block text-[10px] font-bold text-slate-700 mb-1">
-                          Descripción o Frase del Horario (visible para los socios):
-                        </label>
-                        <input
-                          type="text"
-                          placeholder="Ej: Turno Mañana de 09:30 a 13:00 hs únicamente"
-                          value={formData.horario_especial}
-                          onChange={e => setFormData(prev => ({ ...prev, horario_especial: e.target.value }))}
-                          className="w-full px-3 py-1.5 bg-amber-50/50 border border-amber-200 rounded-xl text-xs text-slate-800 outline-none focus:border-amber-400"
-                        />
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Observaciones / Nota adicional (opcional)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="Ej: No se computan inasistencias para este feriado."
-                    value={formData.observaciones}
-                    onChange={e => setFormData(prev => ({ ...prev, observaciones: e.target.value }))}
-                    className="w-full px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-800 outline-none shadow-2xs"
-                  />
-                </div>
-
-                <div className="flex items-center gap-2 p-2.5 bg-indigo-50/70 border border-indigo-200 rounded-xl">
-                  <input
-                    type="checkbox"
-                    id="chk-notificar-email-feriado"
-                    checked={formData.notificarEmail}
-                    onChange={e => setFormData(prev => ({ ...prev, notificarEmail: e.target.checked }))}
-                    className="w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-indigo-300 cursor-pointer"
-                  />
-                  <label htmlFor="chk-notificar-email-feriado" className="text-xs font-semibold text-indigo-950 cursor-pointer select-none">
-                    Enviar mail a los socios registrados avisando baja del día y liberación de cupo para reasignar
-                  </label>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowForm(false)}
-                    className="px-3.5 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-semibold text-xs cursor-pointer"
-                  >
-                    Cancelar
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-4 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all shadow-xs cursor-pointer border-none disabled:opacity-50 flex items-center gap-1.5"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{editingId ? 'Guardar Cambios' : 'Registrar Feriado'}</span>
-                  </button>
-                </div>
-              </form>
+              {/* Add Holiday Button */}
+              <button
+                type="button"
+                onClick={handleOpenNew}
+                className="px-3.5 py-2 sm:py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-95 border-none"
+                id="btn-agregar-feriado"
+              >
+                <Plus className="w-4 h-4 text-emerald-400 shrink-0" />
+                <span>Nuevo Feriado</span>
+              </button>
             </div>
           </div>
         )}
 
-        {/* HOLIDAYS LIST CONTENT */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-3">
-          {filteredFeriados.length === 0 ? (
-            <div className="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
-              <CalendarOff className="w-8 h-8 text-slate-400 mx-auto mb-2" />
-              <p className="text-slate-600 font-bold text-xs">
-                No se encontraron feriados para los filtros seleccionados ({selectedYear}).
-              </p>
-              <p className="text-slate-400 text-[11px] mt-1 max-w-sm mx-auto">
-                Podés sincronizar los feriados nacionales oficiales de Argentina con un clic o crear uno personalizado.
-              </p>
-              <button
-                onClick={handleCargarOficiales}
-                disabled={isSubmitting}
-                className="mt-3 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all cursor-pointer border-none shadow-2xs inline-flex items-center gap-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Cargar Feriados Oficiales de {selectedYear}</span>
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              {filteredFeriados.map(f => {
-                const esPasado = f.fecha < hoy;
-                const esHoy = f.fecha === hoy;
+        {/* VISTA DEDICADA DEL FORMULARIO (100% scrolleable en celular + footer fijo) */}
+        {showForm ? (
+          <>
+            <div className="flex-1 min-h-0 overflow-y-auto bg-indigo-50/50 px-4 py-4 sm:p-6">
+              <div className="max-w-2xl mx-auto">
+                {formError && (
+                  <div className="mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-start gap-2">
+                    <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <span>{formError}</span>
+                  </div>
+                )}
 
-                let tipoBadge = 'bg-slate-100 text-slate-700 border-slate-200';
-                if (f.tipo === 'INAMOVIBLE') tipoBadge = 'bg-blue-50 text-blue-700 border-blue-200';
-                else if (f.tipo === 'TRASLADABLE') tipoBadge = 'bg-purple-50 text-purple-700 border-purple-200';
-                else if (f.tipo === 'PUENTE') tipoBadge = 'bg-teal-50 text-teal-700 border-teal-200';
-                else if (f.tipo === 'GIMNASIO') tipoBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+                <form id="feriado-config-form" onSubmit={handleSubmitForm} className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Fecha del Feriado *
+                      </label>
+                      <input
+                        type="date"
+                        required
+                        value={formData.fecha}
+                        onChange={e => setFormData(prev => ({ ...prev, fecha: e.target.value }))}
+                        className="w-full min-w-0 max-w-full box-border px-3 py-2.5 sm:py-2 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-indigo-500 font-mono shadow-2xs"
+                      />
+                    </div>
 
-                const turnosHabilitados = Array.isArray(f.horas_habilitadas) ? f.horas_habilitadas : [];
+                    <div className="min-w-0">
+                      <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                        Tipo de Feriado
+                      </label>
+                      <select
+                        value={formData.tipo}
+                        onChange={e => setFormData(prev => ({ ...prev, tipo: e.target.value as TipoFeriado }))}
+                        className="w-full min-w-0 px-3 py-2.5 sm:py-2 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
+                      >
+                        <option value="INAMOVIBLE">Feriado Inamovible</option>
+                        <option value="TRASLADABLE">Feriado Trasladable</option>
+                        <option value="PUENTE">Feriado Puente Turístico</option>
+                        <option value="GIMNASIO">Propio del Gimnasio / Cierre Extraordinario</option>
+                      </select>
+                    </div>
+                  </div>
 
-                return (
-                  <div
-                    key={f.id}
-                    className={`rounded-2xl border p-4 transition-all relative flex flex-col justify-between ${
-                      !f.activo 
-                        ? 'bg-slate-50/70 border-slate-200 opacity-60' 
-                        : esHoy 
-                          ? 'bg-indigo-50/50 border-indigo-300 shadow-md ring-2 ring-indigo-500/20' 
-                          : 'bg-white border-slate-200/90 shadow-2xs hover:shadow-xs'
-                    }`}
-                  >
-                    <div>
-                      {/* Top Badges */}
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${tipoBadge}`}>
-                          {f.tipo || 'INAMOVIBLE'}
-                        </span>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Nombre o Motivo *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="Ej: Día de la Bandera, Aniversario KAHA..."
+                      value={formData.nombre}
+                      onChange={e => setFormData(prev => ({ ...prev, nombre: e.target.value }))}
+                      className="w-full px-3 py-2.5 sm:py-2 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-indigo-500 shadow-2xs"
+                    />
+                  </div>
 
-                        <div className="flex items-center gap-1.5">
-                          {esHoy && (
-                            <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-600 text-white animate-pulse">
-                              ¡HOY!
+                  {/* MODALIDAD DE ATENCIÓN */}
+                  <div className="p-3.5 bg-white rounded-2xl border border-slate-200 space-y-3">
+                    <span className="block text-[11px] font-bold text-slate-800">
+                      Modalidad de Atención en este Feriado
+                    </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      <label className={`flex items-start gap-2.5 p-3 sm:p-2.5 rounded-xl border cursor-pointer transition-all ${
+                        formData.cerrado
+                          ? 'bg-rose-50 border-rose-300 text-rose-950 font-bold shadow-2xs ring-1 ring-rose-400/30'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="cerrado_toggle"
+                          checked={formData.cerrado}
+                          onChange={() => setFormData(prev => ({ ...prev, cerrado: true }))}
+                          className="mt-0.5 text-rose-600 focus:ring-rose-500 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-rose-900">🛑 Gimnasio CERRADO</span>
+                          <span className="block text-[11px] sm:text-[10px] text-slate-500 font-normal mt-0.5">
+                            No se dictan clases en ningún horario durante todo el día.
+                          </span>
+                        </div>
+                      </label>
+
+                      <label className={`flex items-start gap-2.5 p-3 sm:p-2.5 rounded-xl border cursor-pointer transition-all ${
+                        !formData.cerrado
+                          ? 'bg-amber-50 border-amber-300 text-amber-950 font-bold shadow-2xs ring-1 ring-amber-400/30'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="cerrado_toggle"
+                          checked={!formData.cerrado}
+                          onChange={() => setFormData(prev => ({ ...prev, cerrado: false }))}
+                          className="mt-0.5 text-amber-600 focus:ring-amber-500 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-amber-900">⚡ Horario Especial / Reducido</span>
+                          <span className="block text-[11px] sm:text-[10px] text-slate-500 font-normal mt-0.5">
+                            Abre en turnos seleccionados; los turnos no elegidos quedan cerrados.
+                          </span>
+                        </div>
+                      </label>
+                    </div>
+
+                    {/* SELECTOR DE TURNOS HABILITADOS (CUANDO NO ESTÁ CERRADO) */}
+                    {!formData.cerrado && (
+                      <div className="pt-3 border-t border-slate-100 space-y-3 animate-fade-in">
+                        {/* Presets Rápidos */}
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5 gap-2">
+                            <label className="text-[11px] sm:text-[10.5px] font-bold text-slate-700 flex items-center gap-1.5">
+                              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                              <span>Plantillas Rápidas:</span>
+                            </label>
+                            <span className="text-[10px] text-slate-500 font-mono shrink-0">
+                              {formData.horas_habilitadas.length} / {HORAS_GIMNASIO_ESTANDAR.length} turnos
                             </span>
-                          )}
-                          {esPasado && (
-                            <span className="text-[9px] text-slate-400 font-mono">
-                              Pasado
-                            </span>
-                          )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => aplicarPresetHoras('MANANA')}
+                              className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-amber-100/70 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-[11px] sm:text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              🌅 Solo Mañana (07:30 a 12:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => aplicarPresetHoras('MANANA_REDUCIDA')}
+                              className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-amber-100/70 hover:bg-amber-200 text-amber-900 border border-amber-300 rounded-lg text-[11px] sm:text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              ☀️ Mañana Reducida (09:30 a 12:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => aplicarPresetHoras('TARDE')}
+                              className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-indigo-100/70 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 rounded-lg text-[11px] sm:text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              🌆 Solo Tarde (15:00 a 21:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => aplicarPresetHoras('TARDE_REDUCIDA')}
+                              className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-indigo-100/70 hover:bg-indigo-200 text-indigo-900 border border-indigo-300 rounded-lg text-[11px] sm:text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              🌆 Tarde Reducida (16:00 a 19:00)
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => aplicarPresetHoras('TODAS')}
+                              className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-emerald-100/70 hover:bg-emerald-200 text-emerald-900 border border-emerald-300 rounded-lg text-[11px] sm:text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              ✓ Todas
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => aplicarPresetHoras('NINGUNA')}
+                              className="px-2.5 py-1.5 sm:px-2 sm:py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded-lg text-[11px] sm:text-[10px] font-bold transition-all cursor-pointer"
+                            >
+                              ✕ Limpiar
+                            </button>
+                          </div>
+                        </div>
 
-                          {/* Toggle Active Switch */}
-                          <button
-                            onClick={() => toggleFeriadoActivo(f.id)}
-                            className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border cursor-pointer transition-colors ${
-                              f.activo
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
-                                : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
-                            }`}
-                            title={f.activo ? 'Desactivar feriado' : 'Activar feriado'}
-                          >
-                            {f.activo ? 'Activo' : 'Inactivo'}
-                          </button>
+                        {/* Grilla interactiva de turnos */}
+                        <div>
+                          <label className="block text-[11px] sm:text-[10.5px] font-bold text-slate-700 mb-1.5">
+                            Seleccioná qué turnos se dictan en este feriado:
+                          </label>
+                          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 sm:gap-1.5">
+                            {HORAS_GIMNASIO_ESTANDAR.map(hora => {
+                              const isChecked = formData.horas_habilitadas.includes(hora);
+                              return (
+                                <button
+                                  key={hora}
+                                  type="button"
+                                  onClick={() => toggleHoraHabilitada(hora)}
+                                  className={`py-2 px-1.5 sm:p-1.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-0.5 select-none ${
+                                    isChecked
+                                      ? 'bg-emerald-600 text-white border-emerald-600 font-extrabold shadow-2xs'
+                                      : 'bg-slate-50 text-slate-500 border-slate-200 hover:bg-slate-100 font-semibold'
+                                  }`}
+                                >
+                                  <span className="font-mono text-xs sm:text-[11px]">{hora}</span>
+                                  <span className={`text-[9px] sm:text-[8px] uppercase tracking-wider ${isChecked ? 'text-emerald-100' : 'text-slate-400'}`}>
+                                    {isChecked ? 'ABRE' : 'CERRADO'}
+                                  </span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Texto del Horario Especial */}
+                        <div>
+                          <label className="block text-[11px] sm:text-[10px] font-bold text-slate-700 mb-1">
+                            Descripción o Frase del Horario (visible para los socios):
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="Ej: Turno Mañana de 09:30 a 13:00 hs únicamente"
+                            value={formData.horario_especial}
+                            onChange={e => setFormData(prev => ({ ...prev, horario_especial: e.target.value }))}
+                            className="w-full px-3 py-2.5 sm:py-1.5 bg-amber-50/50 border border-amber-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-amber-400"
+                          />
                         </div>
                       </div>
+                    )}
+                  </div>
 
-                      {/* Title & Date */}
-                      <h4 className="font-extrabold text-sm text-slate-900 leading-snug">
-                        {f.nombre}
-                      </h4>
-                      <p className="text-[11px] font-semibold text-slate-500 mt-0.5 flex items-center gap-1.5">
-                        <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                        <span>{formatearFechaFeriado(f.fecha)}</span>
-                        <span className="font-mono text-[10px] text-slate-400">({f.fecha})</span>
-                      </p>
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                      Observaciones / Nota adicional (opcional)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ej: No se computan inasistencias para este feriado."
+                      value={formData.observaciones}
+                      onChange={e => setFormData(prev => ({ ...prev, observaciones: e.target.value }))}
+                      className="w-full px-3 py-2.5 sm:py-1.5 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none shadow-2xs"
+                    />
+                  </div>
 
-                      {/* Gym Status Indicator */}
-                      <div className="mt-3 space-y-1.5">
-                        {f.cerrado ? (
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[10.5px] font-bold">
-                            <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
-                            <span>Gimnasio CERRADO (Sin clases)</span>
-                          </div>
-                        ) : (
-                          <div className="space-y-1.5">
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-bold">
-                              <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                              <span>Horario Especial: {f.horario_especial || `${turnosHabilitados.length} turnos habilitados`}</span>
+                  <label
+                    htmlFor="chk-notificar-email-feriado"
+                    className="flex items-start gap-2.5 p-3 bg-indigo-50/70 border border-indigo-200 rounded-xl cursor-pointer select-none"
+                  >
+                    <input
+                      type="checkbox"
+                      id="chk-notificar-email-feriado"
+                      checked={formData.notificarEmail}
+                      onChange={e => setFormData(prev => ({ ...prev, notificarEmail: e.target.checked }))}
+                      className="w-4 h-4 mt-0.5 rounded text-indigo-600 focus:ring-indigo-500 border-indigo-300 cursor-pointer shrink-0"
+                    />
+                    <span className="text-xs font-semibold text-indigo-950 leading-snug">
+                      Enviar mail a los socios registrados avisando baja del día y liberación de cupo para reasignar
+                    </span>
+                  </label>
+                </form>
+              </div>
+            </div>
+
+            {/* FOOTER FIJO DEL FORMULARIO (siempre visible y táctil en celular) */}
+            <div className="px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6 sm:py-3.5 bg-white border-t border-slate-200 flex items-center justify-end gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForm(false);
+                  setEditingId(null);
+                  setFormError(null);
+                }}
+                className="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 font-semibold text-xs cursor-pointer text-center"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                form="feriado-config-form"
+                disabled={isSubmitting}
+                className="flex-1 sm:flex-none px-5 py-2.5 sm:py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all shadow-xs cursor-pointer border-none disabled:opacity-50 flex items-center justify-center gap-1.5"
+              >
+                <Check className="w-4 h-4 shrink-0" />
+                <span>{editingId ? 'Guardar Cambios' : 'Registrar Feriado'}</span>
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            {/* HOLIDAYS LIST CONTENT */}
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-3">
+              {filteredFeriados.length === 0 ? (
+                <div className="text-center py-12 bg-slate-50 rounded-2xl border border-slate-200">
+                  <CalendarOff className="w-8 h-8 text-slate-400 mx-auto mb-2" />
+                  <p className="text-slate-600 font-bold text-xs">
+                    No se encontraron feriados para los filtros seleccionados ({selectedYear}).
+                  </p>
+                  <p className="text-slate-400 text-[11px] mt-1 max-w-sm mx-auto px-4">
+                    Podés sincronizar los feriados nacionales oficiales de Argentina con un clic o crear uno personalizado.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCargarOficiales}
+                    disabled={isSubmitting}
+                    className="mt-3 px-3 py-2 sm:py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition-all cursor-pointer border-none shadow-2xs inline-flex items-center gap-1.5"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>Cargar Feriados Oficiales de {selectedYear}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {filteredFeriados.map(f => {
+                    const esPasado = f.fecha < hoy;
+                    const esHoy = f.fecha === hoy;
+
+                    let tipoBadge = 'bg-slate-100 text-slate-700 border-slate-200';
+                    if (f.tipo === 'INAMOVIBLE') tipoBadge = 'bg-blue-50 text-blue-700 border-blue-200';
+                    else if (f.tipo === 'TRASLADABLE') tipoBadge = 'bg-purple-50 text-purple-700 border-purple-200';
+                    else if (f.tipo === 'PUENTE') tipoBadge = 'bg-teal-50 text-teal-700 border-teal-200';
+                    else if (f.tipo === 'GIMNASIO') tipoBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+
+                    const turnosHabilitados = Array.isArray(f.horas_habilitadas) ? f.horas_habilitadas : [];
+
+                    return (
+                      <div
+                        key={f.id}
+                        className={`rounded-2xl border p-4 transition-all relative flex flex-col justify-between ${
+                          !f.activo
+                            ? 'bg-slate-50/70 border-slate-200 opacity-60'
+                            : esHoy
+                              ? 'bg-indigo-50/50 border-indigo-300 shadow-md ring-2 ring-indigo-500/20'
+                              : 'bg-white border-slate-200/90 shadow-2xs hover:shadow-xs'
+                        }`}
+                      >
+                        <div>
+                          {/* Top Badges */}
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${tipoBadge}`}>
+                              {f.tipo || 'INAMOVIBLE'}
+                            </span>
+
+                            <div className="flex items-center gap-1.5">
+                              {esHoy && (
+                                <span className="px-2 py-0.5 rounded-full text-[9px] font-extrabold bg-indigo-600 text-white animate-pulse">
+                                  ¡HOY!
+                                </span>
+                              )}
+                              {esPasado && (
+                                <span className="text-[9px] text-slate-400 font-mono">
+                                  Pasado
+                                </span>
+                              )}
+
+                              {/* Toggle Active Switch */}
+                              <button
+                                type="button"
+                                onClick={() => toggleFeriadoActivo(f.id)}
+                                className={`px-2 py-0.5 rounded-lg text-[9px] font-bold border cursor-pointer transition-colors ${
+                                  f.activo
+                                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+                                    : 'bg-slate-100 text-slate-500 border-slate-200 hover:bg-slate-200'
+                                }`}
+                                title={f.activo ? 'Desactivar feriado' : 'Activar feriado'}
+                              >
+                                {f.activo ? 'Activo' : 'Inactivo'}
+                              </button>
                             </div>
+                          </div>
 
-                            {turnosHabilitados.length > 0 && (
-                              <div className="flex flex-wrap gap-1 items-center pt-0.5">
-                                <span className="text-[9px] font-bold text-slate-400 mr-0.5">Abren:</span>
-                                {turnosHabilitados.map(hora => (
-                                  <span key={hora} className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono font-bold">
-                                    {hora}
-                                  </span>
-                                ))}
+                          {/* Title & Date */}
+                          <h4 className="font-extrabold text-sm text-slate-900 leading-snug">
+                            {f.nombre}
+                          </h4>
+                          <p className="text-[11px] font-semibold text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
+                            <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                            <span>{formatearFechaFeriado(f.fecha)}</span>
+                            <span className="font-mono text-[10px] text-slate-400">({f.fecha})</span>
+                          </p>
+
+                          {/* Gym Status Indicator */}
+                          <div className="mt-3 space-y-1.5">
+                            {f.cerrado ? (
+                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[10.5px] font-bold">
+                                <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
+                                <span>Gimnasio CERRADO (Sin clases)</span>
+                              </div>
+                            ) : (
+                              <div className="space-y-1.5">
+                                <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-[10.5px] font-bold">
+                                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                                  <span>Horario Especial: {f.horario_especial || `${turnosHabilitados.length} turnos habilitados`}</span>
+                                </div>
+
+                                {turnosHabilitados.length > 0 && (
+                                  <div className="flex flex-wrap gap-1 items-center pt-0.5">
+                                    <span className="text-[9px] font-bold text-slate-400 mr-0.5">Abren:</span>
+                                    {turnosHabilitados.map(hora => (
+                                      <span key={hora} className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200 text-[9px] font-mono font-bold">
+                                        {hora}
+                                      </span>
+                                    ))}
+                                  </div>
+                                )}
                               </div>
                             )}
                           </div>
-                        )}
+
+                          {f.observaciones && (
+                            <p className="text-[10px] text-slate-500 mt-2 italic bg-slate-50 p-2 rounded-lg border border-slate-100">
+                              "{f.observaciones}"
+                            </p>
+                          )}
+                        </div>
+
+                        {/* Bottom Actions */}
+                        <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <button
+                            type="button"
+                            onClick={() => handlePublicarNovedad(f.id)}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer border ${
+                              notifiedId === f.id
+                                ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                                : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
+                            }`}
+                            title="Publicar un comunicado en la cartelera de Novedades de los socios con los horarios exactos"
+                          >
+                            {notifiedId === f.id ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-600" />
+                                <span>¡Publicado!</span>
+                              </>
+                            ) : (
+                              <>
+                                <Megaphone className="w-3 h-3 text-indigo-600" />
+                                <span>Avisar a Socios</span>
+                              </>
+                            )}
+                          </button>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => handleOpenEdit(f)}
+                              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent"
+                              title="Editar feriado / modificar horarios"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (window.confirm(`¿Estás seguro de eliminar el feriado "${f.nombre}"?`)) {
+                                  eliminarFeriado(f.id);
+                                }
+                              }}
+                              className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer border-none bg-transparent"
+                              title="Eliminar feriado"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
                       </div>
-
-                      {f.observaciones && (
-                        <p className="text-[10px] text-slate-500 mt-2 italic bg-slate-50 p-2 rounded-lg border border-slate-100">
-                          "{f.observaciones}"
-                        </p>
-                      )}
-                    </div>
-
-                    {/* Bottom Actions */}
-                    <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <button
-                        onClick={() => handlePublicarNovedad(f.id)}
-                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 cursor-pointer border ${
-                          notifiedId === f.id
-                            ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                            : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200'
-                        }`}
-                        title="Publicar un comunicado en la cartelera de Novedades de los socios con los horarios exactos"
-                      >
-                        {notifiedId === f.id ? (
-                          <>
-                            <Check className="w-3 h-3 text-emerald-600" />
-                            <span>¡Publicado!</span>
-                          </>
-                        ) : (
-                          <>
-                            <Megaphone className="w-3 h-3 text-indigo-600" />
-                            <span>Avisar a Socios</span>
-                          </>
-                        )}
-                      </button>
-
-                      <div className="flex items-center gap-1">
-                        <button
-                          onClick={() => handleOpenEdit(f)}
-                          className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors cursor-pointer border-none bg-transparent"
-                          title="Editar feriado / modificar horarios"
-                        >
-                          <Edit2 className="w-3.5 h-3.5" />
-                        </button>
-
-                        <button
-                          onClick={() => {
-                            if (window.confirm(`¿Estás seguro de eliminar el feriado "${f.nombre}"?`)) {
-                              eliminarFeriado(f.id);
-                            }
-                          }}
-                          className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer border-none bg-transparent"
-                          title="Eliminar feriado"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          )}
-        </div>
 
-        {/* FOOTER */}
-        <div className="p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-500 shrink-0">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold">{filteredFeriados.length} feriados en {selectedYear}</span>
-            <span>•</span>
-            <span className="text-emerald-700 font-bold">{filteredFeriados.filter(f => f.activo).length} activos</span>
-            <span>•</span>
-            <span className="text-amber-700 font-bold">{filteredFeriados.filter(f => f.activo && !f.cerrado).length} con horario especial</span>
-          </div>
+            {/* FOOTER DEL LISTADO */}
+            <div className="px-4 pt-3 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:p-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-[11px] text-slate-500 shrink-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap min-w-0">
+                <span className="font-semibold">{filteredFeriados.length} feriados ({selectedYear})</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="text-emerald-700 font-bold">{filteredFeriados.filter(f => f.activo).length} activos</span>
+                <span className="hidden sm:inline">•</span>
+                <span className="hidden sm:inline text-amber-700 font-bold">{filteredFeriados.filter(f => f.activo && !f.cerrado).length} con horario especial</span>
+              </div>
 
-          <button
-            onClick={onClose}
-            className="px-4 py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs transition-all cursor-pointer border-none"
-          >
-            Listo
-          </button>
-        </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="px-4 py-2 sm:py-1.5 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-xs transition-all cursor-pointer border-none shrink-0"
+              >
+                Listo
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>,
     document.body

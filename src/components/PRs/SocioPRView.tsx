@@ -71,7 +71,7 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
   const baseId = useId();
 
   const [modoVista, setModoVista] = useState<'PESOS' | 'RUTINAS'>('PESOS');
-  const [ordenPlanilla, setOrdenPlanilla] = useState<OrdenPlanillaPR>('SUBIDA');
+  const [ordenPlanilla, setOrdenPlanilla] = useState<OrdenPlanillaPR>('BAJADA');
 
   const rutinasAsignadasSocio = useMemo(
     () =>
@@ -138,8 +138,8 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
 
   const previewPorcentajesClave = useMemo(() => {
     if (!previewCalculoModal.oneRm) return [];
-    const tabla = calcularTablaPorcentajes(previewCalculoModal.oneRm, 'SUBIDA');
-    return tabla.filter(c => [60, 75, 85, 95, 100, 105].includes(c.porcentaje));
+    const tabla = calcularTablaPorcentajes(previewCalculoModal.oneRm, 'BAJADA');
+    return tabla.filter(c => [105, 100, 95, 85, 75, 60].includes(c.porcentaje));
   }, [previewCalculoModal.oneRm]);
 
   const abrirModalEdicion = (repPreseleccionada?: RepMaxKey) => {
@@ -443,25 +443,12 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 </span>
               </div>
 
-              {/* TOGGLE SUBIDA (30% -> 105%) / BAJADA (105% -> 30%) */}
+              {/* TOGGLE BAJADA (105% -> 30%) / SUBIDA (30% -> 105%) */}
               <div
                 role="group"
                 aria-label="Orden de la planilla teórica"
                 className="inline-flex items-center bg-white p-1 rounded-xl border border-slate-200 self-start sm:self-auto shrink-0"
               >
-                <button
-                  type="button"
-                  onClick={() => setOrdenPlanilla('SUBIDA')}
-                  aria-pressed={ordenPlanilla === 'SUBIDA'}
-                  className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer border-none ${
-                    ordenPlanilla === 'SUBIDA'
-                      ? 'bg-[#14532d] text-white shadow-2xs'
-                      : 'bg-transparent text-slate-600 hover:text-[#14532d]'
-                  }`}
-                >
-                  <ArrowUpRight className="w-3.5 h-3.5" />
-                  <span>Subida (30%→105%)</span>
-                </button>
                 <button
                   type="button"
                   onClick={() => setOrdenPlanilla('BAJADA')}
@@ -474,6 +461,19 @@ export const SocioPRView: React.FC<SocioPRViewProps> = ({ socio }) => {
                 >
                   <ArrowDownRight className="w-3.5 h-3.5" />
                   <span>Bajada (105%→30%)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOrdenPlanilla('SUBIDA')}
+                  aria-pressed={ordenPlanilla === 'SUBIDA'}
+                  className={`px-3 py-1.5 rounded-lg text-[11px] font-extrabold flex items-center gap-1 transition-all cursor-pointer border-none ${
+                    ordenPlanilla === 'SUBIDA'
+                      ? 'bg-[#14532d] text-white shadow-2xs'
+                      : 'bg-transparent text-slate-600 hover:text-[#14532d]'
+                  }`}
+                >
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                  <span>Subida (30%→105%)</span>
                 </button>
               </div>
             </div>
