@@ -5,7 +5,7 @@ import { Cliente } from '../../types';
 import { CalendarDays, Plus, Calendar, X, Clock, CalendarClock, Info, Phone, ExternalLink, Check, User, RefreshCw } from 'lucide-react';
 import { balanceDelMes } from '../../lib/cuposMensuales';
 import { hoyArgentina } from '../../lib/fechas';
-import { esFeriado, estadoTurnoFeriado } from '../../lib/feriados';
+import { esFeriado, estadoTurnoFeriado, contarClasesFijasCerradasPorFeriado } from '../../lib/feriados';
 
 interface SocioReservasProps {
   socio: Cliente;
@@ -75,7 +75,7 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
     const minDate = new Date(startOfMonth);
     minDate.setDate(minDate.getDate() - 15);
     const maxDate = new Date(endOfMonth);
-    maxDate.setDate(maxDate.getDate() + 15);
+    maxDate.setDate(maxDate.getDate() + 45);
     const dates: string[] = [];
     const current = new Date(minDate);
     while (current <= maxDate) {
@@ -115,6 +115,15 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
     return suspendedClassesThisMonth.filter(s => s.reintegrado && socio.turnos_fijos.includes(s.turno_id)).length;
   }, [suspendedClassesThisMonth, socio.turnos_fijos]);
 
+  const feriadosCerradosCount = useMemo(() => {
+    return contarClasesFijasCerradasPorFeriado({
+      turnosFijos: socio.turnos_fijos || [],
+      mes: currentCalendarMonth,
+      feriados,
+      clasesSuspendidas: socio.clases_suspendidas || []
+    });
+  }, [socio.turnos_fijos, socio.clases_suspendidas, currentCalendarMonth, feriados]);
+
   // Balance real del mes. Antes esto hacía `dias_por_semana * 4` y `turnos_fijos * 4`,
   // pero los meses no tienen 4 semanas exactas: septiembre de 2026 tiene 5 miércoles.
   // Por eso a Yanina Radici (lunes, miércoles y jueves fijos) le mostraba 12 clases
@@ -124,9 +133,9 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
     turnosFijos: socio.turnos_fijos || [],
     diasPorSemana: diasPorSemanaSocio,
     mes: currentCalendarMonth,
-    suspendidasConCredito: reintegratedSuspensionsCount,
+    suspendidasConCredito: reintegratedSuspensionsCount + feriadosCerradosCount,
     individuales: activeIndividualReservations.length
-  }), [socio.turnos_fijos, diasPorSemanaSocio, currentCalendarMonth, reintegratedSuspensionsCount, activeIndividualReservations]);
+  }), [socio.turnos_fijos, diasPorSemanaSocio, currentCalendarMonth, reintegratedSuspensionsCount, feriadosCerradosCount, activeIndividualReservations]);
 
   const totalMonthlySlots = Math.max(balance.tope, balance.fijas);
   const usedSlots = balance.usados;
@@ -365,6 +374,8 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
               }}
             >
               {sesionesDelMes.map(sesion => {
+                const statusFeriado = estadoTurnoFeriado(sesion.fecha, sesion.hora, feriados);
+                const cerradaPorFeriado = statusFeriado.cerrado;
                 const dateFormatted = new Date(sesion.fecha + 'T00:00:00').toLocaleDateString('es-AR', {
                   weekday: 'long',
                   day: 'numeric',
@@ -374,11 +385,13 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                   <div
                     key={sesion.id}
                     className={`flex-none flex flex-col justify-between gap-2.5 p-3 sm:p-4 rounded-2xl border transition-all relative overflow-hidden ${
-                      sesion.isSuspended
+                      sesion.isSuspended || cerradaPorFeriado
                         ? 'bg-rose-50/90 border-rose-300 shadow-2xs'
                         : sesion.isNextMonth
                           ? 'bg-slate-100/90 border-slate-300 shadow-2xs'
-                          : 'bg-emerald-50/90 border-emerald-300 shadow-2xs'
+                          : statusFeriado.esFeriado
+                            ? 'bg-amber-50/90 border-amber-300 shadow-2xs'
+                            : 'bg-emerald-50/90 border-emerald-300 shadow-2xs'
                     }`}
                     style={{
                       /* 2 visible on mobile, 4 on desktop (accounting for gap) */
@@ -390,17 +403,19 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                   >
                     <div className="flex flex-col gap-1.5">
                       <div className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 border ${
-                        sesion.isSuspended
+                        sesion.isSuspended || cerradaPorFeriado
                           ? 'bg-rose-100 text-rose-700 border-rose-200'
                           : sesion.isNextMonth
                             ? 'bg-slate-200 text-slate-600 border-slate-300'
-                            : 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                            : statusFeriado.esFeriado
+                              ? 'bg-amber-100 text-amber-800 border-amber-200'
+                              : 'bg-emerald-100 text-emerald-800 border-emerald-200'
                       }`}>
                         <Calendar className="w-3.5 h-3.5" />
                       </div>
                       <div>
                         <p className={`text-[11px] font-black leading-tight capitalize ${
-                          sesion.isSuspended
+                          sesion.isSuspended || cerradaPorFeriado
                             ? 'line-through text-rose-950'
                             : sesion.isNextMonth
                               ? 'text-slate-800'
@@ -409,7 +424,7 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                           {dateFormatted}
                         </p>
                         <p className={`text-[9px] font-mono mt-0.5 ${
-                          sesion.isSuspended
+                          sesion.isSuspended || cerradaPorFeriado
                             ? 'line-through text-rose-600'
                             : sesion.isNextMonth
                               ? 'text-slate-600'
@@ -418,46 +433,50 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                           {sesion.hora.slice(0, 5)} hs
                         </p>
                         <p className={`text-[9px] font-sans mt-1 font-semibold flex items-center gap-1 ${
-                          sesion.isSuspended ? 'text-rose-700' : sesion.isNextMonth ? 'text-slate-600' : 'text-emerald-800'
+                          sesion.isSuspended || cerradaPorFeriado ? 'text-rose-700' : sesion.isNextMonth ? 'text-slate-600' : 'text-emerald-800'
                         }`}>
                           <User className="w-2.5 h-2.5 opacity-60 shrink-0" />
                           <span>Profe: <strong>{sesion.profesor || 'Por asignar'}</strong></span>
                         </p>
                       </div>
-                      {(() => {
-                        const statusFeriado = estadoTurnoFeriado(sesion.fecha, sesion.hora, feriados);
-                        if (!statusFeriado.esFeriado) return null;
-                        return (
-                          <span 
-                            className={`text-[7.5px] font-bold px-1.5 py-0.5 rounded border self-start truncate max-w-full ${
-                              statusFeriado.cerrado 
-                                ? 'bg-rose-100 text-rose-900 border-rose-300' 
-                                : 'bg-amber-100 text-amber-900 border-amber-300'
-                            }`}
-                            title={`Feriado: ${statusFeriado.feriado?.nombre} - ${statusFeriado.cerrado ? 'Turno cerrado' : 'Turno habilitado'}`}
-                          >
-                            {statusFeriado.cerrado 
-                              ? `🛑 Feriado: ${statusFeriado.feriado?.nombre} (No se dicta)` 
-                              : `⚡ Feriado: ${statusFeriado.feriado?.nombre} (Horario Especial)`}
-                          </span>
-                        );
-                      })()}
+                      {statusFeriado.esFeriado && (
+                        <span 
+                          className={`text-[7.5px] font-bold px-1.5 py-0.5 rounded border self-start truncate max-w-full ${
+                            statusFeriado.cerrado 
+                              ? 'bg-rose-100 text-rose-900 border-rose-300' 
+                              : 'bg-amber-100 text-amber-900 border-amber-300'
+                          }`}
+                          title={`Feriado: ${statusFeriado.feriado?.nombre} - ${statusFeriado.cerrado ? 'Turno cerrado' : 'Turno habilitado'}`}
+                        >
+                          {statusFeriado.cerrado 
+                            ? `🛑 Feriado: ${statusFeriado.feriado?.nombre} (No se dicta)` 
+                            : `⚡ Feriado: ${statusFeriado.feriado?.nombre} (Horario Especial)`}
+                        </span>
+                      )}
                       <span className={`text-[7px] font-extrabold tracking-wider px-1.5 py-0.5 rounded font-mono border self-start ${
-                        sesion.isSuspended
+                        sesion.isSuspended || cerradaPorFeriado
                           ? 'bg-rose-100 text-rose-900 border-rose-300'
                           : sesion.isNextMonth
                             ? 'bg-slate-200 text-slate-800 border-slate-300'
                             : 'bg-emerald-100 text-emerald-900 border-emerald-300'
                       }`}>
-                        {sesion.isSuspended
-                          ? 'SUSPENDIDA'
-                          : sesion.isNextMonth
-                            ? 'AÚN PENDIENTE DE PAGO'
-                            : `VIGENTE (${sesion.tipo})`}
+                        {cerradaPorFeriado
+                          ? 'CERRADO FERIADO'
+                          : sesion.isSuspended
+                            ? 'SUSPENDIDA'
+                            : sesion.isNextMonth
+                              ? 'AÚN PENDIENTE DE PAGO'
+                              : `VIGENTE (${sesion.tipo})`}
                       </span>
                     </div>
 
-                    {sesion.isSuspended ? (
+                    {cerradaPorFeriado && sesion.tipo === 'FIJO' ? (
+                      <div className="pt-2 border-t border-rose-200/80 text-center">
+                        <span className="text-[8.5px] font-bold text-rose-700 block leading-tight">
+                          No se dicta · cupo liberado
+                        </span>
+                      </div>
+                    ) : sesion.isSuspended ? (
                       <div className="pt-2 border-t border-rose-200/80">
                         <button
                           onClick={() => {
@@ -699,25 +718,32 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                               className="w-full text-xs p-2 border border-slate-200 rounded-xl bg-white outline-hidden cursor-pointer"
                             >
                               <option value="">-- Seleccionar Fecha --</option>
-                              {getAvailableDatesForTurn(turnos.find(t => t.id === canjeTurnoId)!.dia)
-                                .filter(d => {
-                                  const dObj = new Date(d + 'T00:00:00');
-                                  const limitObj = new Date(rec.fecha_limite + 'T23:59:59');
-                                  return dObj <= limitObj && dObj >= new Date(new Date().setHours(0,0,0,0));
-                                })
-                                .map(d => {
-                                  const formattedDate = new Date(d + 'T00:00:00').toLocaleDateString('es-AR', {
-                                    day: '2-digit',
-                                    month: '2-digit',
-                                    year: 'numeric',
-                                    weekday: 'short'
+                              {(() => {
+                                const turnoElegido = turnos.find(t => t.id === canjeTurnoId);
+                                if (!turnoElegido) return null;
+                                return getAvailableDatesForTurn(turnoElegido.dia)
+                                  .filter(d => {
+                                    const dObj = new Date(d + 'T00:00:00');
+                                    const limitObj = new Date(rec.fecha_limite + 'T23:59:59');
+                                    if (dObj > limitObj || dObj < new Date(new Date().setHours(0, 0, 0, 0))) return false;
+                                    // Excluir fechas en que este turno cierra por feriado
+                                    return !estadoTurnoFeriado(d, turnoElegido.hora, feriados).cerrado;
+                                  })
+                                  .map(d => {
+                                    const stFer = estadoTurnoFeriado(d, turnoElegido.hora, feriados);
+                                    const formattedDate = new Date(d + 'T00:00:00').toLocaleDateString('es-AR', {
+                                      day: '2-digit',
+                                      month: '2-digit',
+                                      year: 'numeric',
+                                      weekday: 'short'
+                                    });
+                                    return (
+                                      <option key={d} value={d}>
+                                        {formattedDate}{stFer.esFeriado ? ` (⚡ ${stFer.feriado?.nombre || 'Horario Especial'})` : ''}
+                                      </option>
+                                    );
                                   });
-                                  return (
-                                    <option key={d} value={d}>
-                                      {formattedDate}
-                                    </option>
-                                  );
-                                })}
+                              })()}
                             </select>
                           ) : (
                             <input

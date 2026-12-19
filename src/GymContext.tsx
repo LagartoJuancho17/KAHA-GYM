@@ -20,7 +20,13 @@ import { iniciarReposo } from './lib/reposo';
 import { calcularDeudaYEstadoCliente, calcularDiferenciaPlan, precioPlanSocio } from './lib/calculoDeuda';
 import { generarNotaPausa, removerNotaPausa, estaPausadoEnFecha } from './lib/pausa';
 import { construirSlotsConEsperaActiva, promoverLoteListaEspera, SlotPromocion } from './lib/autoPromocion';
-import { generarFeriadosNacionales, generarNovedadDeFeriado } from './lib/feriados';
+import {
+  estadoTurnoFeriado,
+  generarFeriadosNacionales,
+  generarNovedadDeFeriado,
+  normalizarHorasHabilitadas,
+  reconstruirFeriadosDesdeAuditLogs
+} from './lib/feriados';
 import {
   DEFAULT_EJERCICIOS_PR,
   DEFAULT_RUTINAS_PR,
@@ -677,12 +683,29 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         console.warn('Nota sobre logs de auditoría en Supabase:', logsErr);
       }
 
-      // 7.b Fetch Feriados desde Supabase
+      // 7.b Fetch y sincronización multi-dispositivo de Feriados (tabla `feriados` + `logs_auditoria`)
       let feriadosCargados: Feriado[] = feriados;
       try {
-        const { data: feriadosDb, error: feriadosErr } = await supabase.from('feriados').select('*').order('fecha', { ascending: true });
-        if (!feriadosErr && feriadosDb && feriadosDb.length > 0) {
-          // Migrar feriado de Soberanía Nacional 2026 del viernes 20/11 al lunes 23/11 si quedó con la fecha vieja
+        let feriadosLocales: Feriado[] = feriados;
+        try {
+          const rawLocal = localStorage.getItem('gym_feriados');
+          if (rawLocal) {
+            const parsed = JSON.parse(rawLocal);
+            if (Array.isArray(parsed)) feriadosLocales = parsed;
+          }
+        } catch { /* ignore */ }
+
+        const [{ data: feriadosDb, error: feriadosErr }, { data: feriadosLogsDb }] = await Promise.all([
+          supabase.from('feriados').select('*').order('fecha', { ascending: true }),
+          supabase
+            .from('logs_auditoria')
+            .select('*')
+            .in('accion', ['ALTA_FERIADO', 'FERIADO_EDITADO', 'BAJA_FERIADO', 'CARGA_FERIADOS_NACIONALES'])
+            .order('creado_at', { ascending: true })
+            .limit(500)
+        ]);
+
+        if (!feriadosErr && Array.isArray(feriadosDb) && feriadosDb.length > 0) {
           const viejoSoberania = feriadosDb.filter((f: Feriado) => f.fecha === '2026-11-20');
           if (viejoSoberania.length > 0) {
             await supabase
@@ -690,30 +713,48 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               .update({ fecha: '2026-11-23', nombre: 'Día de la Soberanía Nacional (Trasladado)' })
               .eq('fecha', '2026-11-20');
           }
-          const normalizados = feriadosDb
-            .map((f: Feriado) =>
-              f.fecha === '2026-11-20'
-                ? { ...f, fecha: '2026-11-23', nombre: 'Día de la Soberanía Nacional (Trasladado)' }
-                : f
-            )
-            .sort((a: Feriado, b: Feriado) => a.fecha.localeCompare(b.fecha));
-          feriadosCargados = normalizados;
-          setFeriados(normalizados);
-          localStorage.setItem('gym_feriados', JSON.stringify(normalizados));
-        } else if (!feriadosErr && feriadosDb && feriadosDb.length === 0) {
-          const anioActual = new Date().getFullYear();
-          const seed = generarFeriadosNacionales(anioActual).map((f, i) => ({
-            ...f,
-            id: `feriado-${anioActual}-${i + 1}`,
+        }
+
+        const anioActual = new Date().getFullYear();
+        const resFeriados = reconstruirFeriadosDesdeAuditLogs({
+          logs: Array.isArray(feriadosLogsDb) ? feriadosLogsDb : [],
+          feriadosDb: !feriadosErr && Array.isArray(feriadosDb) ? (feriadosDb as Feriado[]) : [],
+          feriadosLocales,
+          anioBase: anioActual
+        });
+
+        feriadosCargados = resFeriados.feriados;
+        setFeriados(feriadosCargados);
+        localStorage.setItem('gym_feriados', JSON.stringify(feriadosCargados));
+
+        if (!feriadosErr && Array.isArray(feriadosDb) && feriadosDb.length === 0 && feriadosCargados.length > 0) {
+          supabase.from('feriados').upsert(feriadosCargados).then(() => {});
+        }
+
+        if (resFeriados.feriadosParaBackfill.length > 0) {
+          const logsBackfill = resFeriados.feriadosParaBackfill.map(f => ({
+            id: nuevoLogId(),
+            usuario_email: 'admin@gimnasio.com.ar',
+            accion: 'FERIADO_EDITADO',
+            detalles: {
+              id: f.id,
+              fecha: f.fecha,
+              nombre: f.nombre,
+              cerrado: f.cerrado,
+              horario_especial: f.horario_especial || '',
+              horas_habilitadas: f.horas_habilitadas || [],
+              feriado: f
+            },
             creado_at: new Date().toISOString()
           }));
-          await supabase.from('feriados').insert(seed);
-          feriadosCargados = seed;
-          setFeriados(seed);
-          localStorage.setItem('gym_feriados', JSON.stringify(seed));
+          supabase.from('logs_auditoria').insert(logsBackfill).then(({ error }) => {
+            if (!error) {
+              console.log(`✅ Feriados: ${logsBackfill.length} feriado(s) sincronizados a Supabase`);
+            }
+          });
         }
       } catch (err) {
-        // Ignorar si la tabla no existe aún en Supabase
+        console.warn('[Supabase] Nota sincronizando feriados:', err);
       }
 
       // Migración: los turnos de 11:00 ya no existen en ningún día (Lunes, Martes, Miércoles, Jueves, Viernes).
@@ -3806,6 +3847,13 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           const recTurno = turnos.find(t => t.id === data.turno_recupero_id);
           if (!recTurno) return { success: false, message: 'Turno de recupero inválido.' };
 
+          if (data.fecha_recupero) {
+            const statusFeriado = estadoTurnoFeriado(data.fecha_recupero, recTurno.hora, latestStateRef.current.feriados);
+            if (statusFeriado.cerrado) {
+              return { success: false, message: statusFeriado.motivo || 'Este turno se encuentra cerrado por feriado.' };
+            }
+          }
+
           // Validar cupos para la fecha destino con el mismo criterio que
           // programarRecuperoPendiente: fijos ACTIVOS (sin los suspendidos ese día) +
           // reservas individuales + otros recuperos ya agendados en esa fecha.
@@ -3864,6 +3912,11 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const recTurno = turnos.find(t => t.id === turnoRecuperoId);
         if (!recTurno) return { success: false, message: 'Turno de recupero inválido.' };
+
+        const statusFeriado = estadoTurnoFeriado(fechaRecupero, recTurno.hora, latestStateRef.current.feriados);
+        if (statusFeriado.cerrado) {
+          return { success: false, message: statusFeriado.motivo || 'Este turno se encuentra cerrado por feriado.' };
+        }
 
         // Validar cupos en el turno de recupero para la fecha destino
         const fijosCount = recTurno.asignados_ids.length;
@@ -3996,6 +4049,11 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const turno = turnos.find(t => t.id === turnoId);
         if (!turno) return { success: false, message: 'Turno no encontrado.' };
+
+        const statusFeriado = estadoTurnoFeriado(fecha, turno.hora, latestStateRef.current.feriados);
+        if (statusFeriado.cerrado) {
+          return { success: false, message: statusFeriado.motivo || 'Este turno se encuentra cerrado por feriado.' };
+        }
 
         // Ocupación local, solo para el mensaje que ve el socio. La decisión REAL la
         // toma la base (ver abajo): el estado del navegador puede tener horas.
@@ -4296,6 +4354,14 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const agregarListaEsperaReserva = (clienteId: string, turnoId: string, fecha: string) => {
         const cliente = clientes.find(c => c.id === clienteId);
         if (!cliente) return { success: false, message: 'Cliente no encontrado.' };
+
+        const turnoWl = turnos.find(t => t.id === turnoId || t.db_uuid === turnoId);
+        if (turnoWl) {
+          const statusFeriado = estadoTurnoFeriado(fecha, turnoWl.hora, latestStateRef.current.feriados);
+          if (statusFeriado.cerrado) {
+            return { success: false, message: statusFeriado.motivo || 'No se puede anotar en lista de espera: este turno no abre por feriado.' };
+          }
+        }
 
         const alreadyWaiting = waitlistReservas.some(w => w.cliente_id === clienteId && w.turno_id === turnoId && w.fecha === fecha);
         if (alreadyWaiting) {
@@ -4879,6 +4945,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         const turno = turnos.find(t => t.id === turnoId);
         if (turno) {
+          const statusFeriado = estadoTurnoFeriado(fecha, turno.hora, latestStateRef.current.feriados);
+          if (statusFeriado.cerrado) {
+            return { success: false, message: statusFeriado.motivo || 'Este turno se encuentra cerrado por feriado.' };
+          }
           // Este socio está suspendido ese día, así que hoy NO cuenta en la ocupación.
           // Retomar lo suma de nuevo: hay que ver si entra. Antes esta copia de la
           // fórmula se olvidaba de los recuperos y dejaba retomar por encima del cupo.
@@ -6526,17 +6596,27 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
         const yaExiste = feriados.some(f => f.fecha === nuevo.fecha && f.activo);
         if (yaExiste) {
-          return { success: false, message: `Ya existe un feriado activo configurado para la fecha ${nuevo.fecha}.` };
+          return { success: false, message: `Ya existe un feriado activo configurado para la fecha ${nuevo.fecha}. Podés editarlo desde la lista.` };
         }
+        const cerrado = nuevo.cerrado !== false;
+        const horasNorm = cerrado ? [] : normalizarHorasHabilitadas(nuevo.horas_habilitadas);
         const feriadoCompleto: Feriado = {
           ...nuevo,
           id: `feriado-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          fecha: nuevo.fecha.trim().slice(0, 10),
           nombre: nuevo.nombre.trim(),
+          tipo: nuevo.tipo || 'GIMNASIO',
           activo: nuevo.activo !== false,
-          cerrado: nuevo.cerrado !== false,
+          cerrado,
+          horario_especial: cerrado ? '' : (nuevo.horario_especial || '').trim(),
+          horas_habilitadas: horasNorm,
+          hora_desde: cerrado ? '' : (nuevo.hora_desde || '').trim(),
+          hora_hasta: cerrado ? '' : (nuevo.hora_hasta || '').trim(),
+          observaciones: (nuevo.observaciones || '').trim(),
           creado_at: new Date().toISOString()
         };
         const actualizados = [...feriados, feriadoCompleto].sort((a, b) => a.fecha.localeCompare(b.fecha));
+        latestStateRef.current = { ...latestStateRef.current, feriados: actualizados };
         setFeriados(actualizados);
         localStorage.setItem('gym_feriados', JSON.stringify(actualizados));
 
@@ -6549,9 +6629,16 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         addAuditLog('ALTA_FERIADO', {
+          id: feriadoCompleto.id,
           fecha: feriadoCompleto.fecha,
           nombre: feriadoCompleto.nombre,
-          cerrado: feriadoCompleto.cerrado
+          tipo: feriadoCompleto.tipo,
+          cerrado: feriadoCompleto.cerrado,
+          horario_especial: feriadoCompleto.horario_especial,
+          horas_habilitadas: feriadoCompleto.horas_habilitadas,
+          observaciones: feriadoCompleto.observaciones,
+          activo: feriadoCompleto.activo,
+          feriado: feriadoCompleto
         }, googleUser?.email);
 
         addToast('add', `Feriado "${feriadoCompleto.nombre}" registrado para el ${feriadoCompleto.fecha}.`);
@@ -6562,25 +6649,63 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const target = feriados.find(f => f.id === id);
         if (!target) return { success: false, message: 'Feriado no encontrado.' };
 
-        const actualizados = feriados.map(f => f.id === id ? { ...f, ...updates } : f).sort((a, b) => a.fecha.localeCompare(b.fecha));
+        const fechaFinal = (updates.fecha ?? target.fecha).trim().slice(0, 10);
+        const activoFinal = updates.activo !== undefined ? updates.activo : target.activo;
+        if (activoFinal && feriados.some(f => f.id !== id && f.fecha === fechaFinal && f.activo)) {
+          return { success: false, message: `Ya existe otro feriado activo configurado para la fecha ${fechaFinal}.` };
+        }
+
+        const cerradoFinal = updates.cerrado !== undefined ? updates.cerrado : target.cerrado;
+        const horasRaw = updates.horas_habilitadas !== undefined ? updates.horas_habilitadas : target.horas_habilitadas;
+        const feriadoActualizado: Feriado = {
+          ...target,
+          ...updates,
+          fecha: fechaFinal,
+          nombre: (updates.nombre ?? target.nombre).trim(),
+          cerrado: cerradoFinal,
+          activo: activoFinal,
+          horario_especial: cerradoFinal ? '' : ((updates.horario_especial ?? target.horario_especial) || '').trim(),
+          horas_habilitadas: cerradoFinal ? [] : normalizarHorasHabilitadas(horasRaw),
+          hora_desde: cerradoFinal ? '' : ((updates.hora_desde ?? target.hora_desde) || '').trim(),
+          hora_hasta: cerradoFinal ? '' : ((updates.hora_hasta ?? target.hora_hasta) || '').trim(),
+          observaciones: ((updates.observaciones ?? target.observaciones) || '').trim()
+        };
+
+        const actualizados = feriados
+          .map(f => f.id === id ? feriadoActualizado : f)
+          .sort((a, b) => a.fecha.localeCompare(b.fecha));
+        latestStateRef.current = { ...latestStateRef.current, feriados: actualizados };
         setFeriados(actualizados);
         localStorage.setItem('gym_feriados', JSON.stringify(actualizados));
 
         if (supabase) {
           try {
-            await supabase.from('feriados').update(updates).eq('id', id);
+            await supabase.from('feriados').update(feriadoActualizado).eq('id', id);
           } catch (e) {
             console.warn('[Supabase] Error actualizando feriado:', e);
           }
         }
 
-        addToast('success', `Feriado actualizado.`);
+        addAuditLog('FERIADO_EDITADO', {
+          id: feriadoActualizado.id,
+          fecha: feriadoActualizado.fecha,
+          nombre: feriadoActualizado.nombre,
+          cerrado: feriadoActualizado.cerrado,
+          horario_especial: feriadoActualizado.horario_especial,
+          horas_habilitadas: feriadoActualizado.horas_habilitadas,
+          activo: feriadoActualizado.activo,
+          updates,
+          feriado: feriadoActualizado
+        }, googleUser?.email);
+
+        addToast('success', `Feriado "${feriadoActualizado.nombre}" actualizado.`);
         return { success: true, message: 'Feriado modificado con éxito.' };
       };
 
       const eliminarFeriado = async (id: string): Promise<{ success: boolean; message: string }> => {
         const target = feriados.find(f => f.id === id);
         const filtrados = feriados.filter(f => f.id !== id);
+        latestStateRef.current = { ...latestStateRef.current, feriados: filtrados };
         setFeriados(filtrados);
         localStorage.setItem('gym_feriados', JSON.stringify(filtrados));
 
@@ -6626,6 +6751,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         const actualizados = [...feriados, ...nuevosParaAgregar].sort((a, b) => a.fecha.localeCompare(b.fecha));
+        latestStateRef.current = { ...latestStateRef.current, feriados: actualizados };
         setFeriados(actualizados);
         localStorage.setItem('gym_feriados', JSON.stringify(actualizados));
 
@@ -6637,7 +6763,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           }
         }
 
-        addAuditLog('CARGA_FERIADOS_NACIONALES', { anio, cantidad: nuevosParaAgregar.length }, googleUser?.email);
+        addAuditLog('CARGA_FERIADOS_NACIONALES', { anio, cantidad: nuevosParaAgregar.length, feriados: nuevosParaAgregar }, googleUser?.email);
         addToast('add', `Se cargaron ${nuevosParaAgregar.length} feriados nacionales de ${anio}.`);
         return { success: true, message: `Se agregaron ${nuevosParaAgregar.length} feriados oficiales.`, agregados: nuevosParaAgregar.length };
       };

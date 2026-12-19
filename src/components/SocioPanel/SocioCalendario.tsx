@@ -4,7 +4,13 @@ import { useGym } from '../../GymContext';
 import { Cliente } from '../../types';
 import { ChevronLeft, ChevronRight, Info, Calendar, RefreshCw, X, Clock, MessageCircle, Check, CalendarOff } from 'lucide-react';
 import { hoyArgentina, semanaOffsetInicial, etiquetaSemanaRelativa } from '../../lib/fechas';
-import { esFeriado, estaCerradoPorFeriado, estadoTurnoFeriado } from '../../lib/feriados';
+import {
+  esFeriado,
+  estadoTurnoFeriado,
+  normalizarHorasHabilitadas,
+  contarClasesFijasCerradasPorFeriado
+} from '../../lib/feriados';
+import { balanceDelMes } from '../../lib/cuposMensuales';
 
 interface SocioCalendarioProps {
   socio: Cliente;
@@ -83,6 +89,25 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
     const { monday, sunday } = getWeekRange(weekOffset);
     const date = new Date(dateStr + 'T12:00:00');
     return date >= monday && date <= sunday;
+  };
+
+  const getDateForDayInSelectedWeek = (dayName: string): string => {
+    const dayOffsets: Record<string, number> = {
+      LUNES: 0,
+      MARTES: 1,
+      MIERCOLES: 2,
+      JUEVES: 3,
+      VIERNES: 4,
+      SABADO: 5,
+      DOMINGO: 6
+    };
+    const { monday } = getWeekRange(weekOffset);
+    const d = new Date(monday);
+    d.setDate(monday.getDate() + (dayOffsets[dayName] ?? 0));
+    const yyyy = d.getFullYear();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    return `${yyyy}-${mm}-${dd}`;
   };
 
   const getWeekRangeLabel = (offset: number) => {
@@ -176,19 +201,30 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
     return suspendedClassesThisMonth.filter(s => s.reintegrado && socio.turnos_fijos.includes(s.turno_id)).length;
   }, [suspendedClassesThisMonth, socio.turnos_fijos]);
 
-  const totalMonthlySlots = useMemo(() => {
-    if (!planSocio) return 12;
-    return planSocio.dias_por_semana * 4;
-  }, [planSocio]);
+  const diasPorSemanaSocio = useMemo(() => {
+    return socio.dias_personalizados ?? (planSocio ? planSocio.dias_por_semana : 3);
+  }, [socio.dias_personalizados, planSocio]);
 
-  const usedSlots = useMemo(() => {
-    const totalFixedSlotsForMonth = socio.turnos_fijos.length * 4;
-    return Math.max(0, totalFixedSlotsForMonth - reintegratedSuspensionsCount + activeIndividualReservations.length);
-  }, [socio, reintegratedSuspensionsCount, activeIndividualReservations]);
+  const feriadosCerradosCount = useMemo(() => {
+    return contarClasesFijasCerradasPorFeriado({
+      turnosFijos: socio.turnos_fijos || [],
+      mes: currentCalendarMonth,
+      feriados,
+      clasesSuspendidas: socio.clases_suspendidas || []
+    });
+  }, [socio.turnos_fijos, socio.clases_suspendidas, currentCalendarMonth, feriados]);
 
-  const availableSlots = useMemo(() => {
-    return Math.max(0, totalMonthlySlots - usedSlots);
-  }, [totalMonthlySlots, usedSlots]);
+  const balance = useMemo(() => balanceDelMes({
+    turnosFijos: socio.turnos_fijos || [],
+    diasPorSemana: diasPorSemanaSocio,
+    mes: currentCalendarMonth,
+    suspendidasConCredito: reintegratedSuspensionsCount + feriadosCerradosCount,
+    individuales: activeIndividualReservations.length
+  }), [socio.turnos_fijos, diasPorSemanaSocio, currentCalendarMonth, reintegratedSuspensionsCount, feriadosCerradosCount, activeIndividualReservations]);
+
+  const totalMonthlySlots = Math.max(balance.tope, balance.fijas);
+  const usedSlots = balance.usados;
+  const availableSlots = Math.max(0, totalMonthlySlots - usedSlots);
 
   return (
     <section className="bg-white border border-slate-200 rounded-3xl p-6.5 lg:p-8 shadow-sm relative" id="socio-agenda-block">
@@ -276,8 +312,7 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
         <div className="grid grid-cols-5 bg-slate-100 p-1.5 rounded-2xl border border-slate-200 gap-1 lg:max-w-xl mx-auto" id="socio-agenda-tabs">
           {(['LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES'] as const).map(dia => {
             const isActive = activeDay === dia;
-            const datesInSelectedWeek = getAvailableDatesForTurn(dia).filter(isDateInSelectedWeek);
-            const dateStr = datesInSelectedWeek[0] || '';
+            const dateStr = getDateForDayInSelectedWeek(dia);
             const dayNumber = dateStr ? new Date(dateStr + 'T00:00:00').getDate() : null;
             const isToday = dateStr === hoyArgentina();
             const feriadoDelDia = esFeriado(dateStr, feriados);
@@ -308,10 +343,12 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                     )}
                   </div>
                   {feriadoDelDia ? (
-                    <span className={`text-[7px] font-black uppercase px-1 rounded-full tracking-wider mt-0.5 truncate max-w-[55px] ${
-                      isActive ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800'
-                    }`} title={`Feriado: ${feriadoDelDia.nombre}`}>
-                      🎉 Feriado
+                    <span className={`text-[7px] font-black uppercase px-1 rounded-full tracking-wider mt-0.5 truncate max-w-[60px] ${
+                      feriadoDelDia.cerrado
+                        ? (isActive ? 'bg-rose-300 text-rose-950' : 'bg-rose-100 text-rose-800')
+                        : (isActive ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800')
+                    }`} title={`Feriado: ${feriadoDelDia.nombre}${feriadoDelDia.cerrado ? ' (Cerrado)' : ` (${feriadoDelDia.horario_especial || 'Horario Especial'})`}`}>
+                      {feriadoDelDia.cerrado ? '⛔ Cerrado' : '⚡ Especial'}
                     </span>
                   ) : isToday ? (
                     <span className={`text-[7.5px] font-extrabold uppercase px-1.5 py-0.2 rounded-full tracking-wider mt-0.5 ${
@@ -333,13 +370,13 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
 
       {/* BANNER DE FERIADO EN DÍA ACTIVO */}
       {(() => {
-        const datesInSelectedWeek = getAvailableDatesForTurn(activeDay).filter(isDateInSelectedWeek);
-        const activeDateStr = datesInSelectedWeek[0] || '';
+        const activeDateStr = getDateForDayInSelectedWeek(activeDay);
         const feriadoActivo = esFeriado(activeDateStr, feriados);
         if (!feriadoActivo) return null;
+        const horasAbiertasBanner = normalizarHorasHabilitadas(feriadoActivo.horas_habilitadas);
 
         return (
-          <div className={`p-4 rounded-2xl border flex items-start gap-3 animate-fade-in ${
+          <div className={`p-4 rounded-2xl border flex items-start gap-3 animate-fade-in mb-5 ${
             feriadoActivo.cerrado 
               ? 'bg-rose-50 border-rose-200 text-rose-950 shadow-xs' 
               : 'bg-amber-50 border-amber-200 text-amber-950 shadow-xs'
@@ -357,16 +394,26 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                 <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
                   feriadoActivo.cerrado ? 'bg-rose-200 text-rose-900' : 'bg-amber-200 text-amber-900'
                 }`}>
-                  {feriadoActivo.cerrado ? 'Gimnasio Cerrado' : `Horario Especial: ${feriadoActivo.horario_especial || 'Consulte'}`}
+                  {feriadoActivo.cerrado ? 'Gimnasio Cerrado' : `Horario Especial: ${feriadoActivo.horario_especial || 'Ver turnos'}`}
                 </span>
               </div>
               <p className="text-[11px] mt-1 leading-relaxed opacity-90">
                 {feriadoActivo.cerrado 
-                  ? 'El gimnasio permanecerá cerrado durante este feriado. No se dictan clases y no se computarán faltas en tu membresía.' 
-                  : `Horario especial programado: ${feriadoActivo.horario_especial || 'Consulte turnos habilitados'}. A continuación podés ver los turnos habilitados para entrenar y reservar tu lugar.`}
+                  ? 'El gimnasio permanecerá cerrado durante este feriado. No se dictan clases y tu cupo queda libre para recuperar otro día.' 
+                  : `Horario especial programado: ${feriadoActivo.horario_especial || 'Consulte turnos habilitados'}. Los turnos marcados como habilitados abren normalmente y podés reservar tu lugar; los restantes quedan cerrados y liberan tu cupo.`}
               </p>
+              {!feriadoActivo.cerrado && horasAbiertasBanner.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1 mt-2">
+                  <span className="text-[10px] font-bold text-amber-900 mr-1">Turnos abiertos:</span>
+                  {horasAbiertasBanner.map(h => (
+                    <span key={h} className="px-1.5 py-0.5 rounded-md bg-white border border-amber-300 text-amber-950 font-mono text-[10px] font-bold">
+                      {h} hs
+                    </span>
+                  ))}
+                </div>
+              )}
               {feriadoActivo.observaciones && (
-                <p className="text-[10px] mt-1 italic opacity-80">
+                <p className="text-[10px] mt-1.5 italic opacity-80">
                   Nota: {feriadoActivo.observaciones}
                 </p>
               )}
@@ -390,11 +437,11 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                       const misReservasEnTurno = (socio.reservas_individuales || []).filter(r => r.turno_id === turno.id && isDateInSelectedWeek(r.fecha));
                       const holdsMyIndividual = misReservasEnTurno.length > 0;
 
-                      const datesInSelectedWeek = getAvailableDatesForTurn(turno.dia).filter(isDateInSelectedWeek);
-                      const slotDateStr = datesInSelectedWeek[0] || '';
+                      const slotDateStr = getDateForDayInSelectedWeek(turno.dia);
                       const slotDateFormatted = slotDateStr
                         ? new Date(slotDateStr + 'T00:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'short' })
                         : null;
+                      const statusFeriado = estadoTurnoFeriado(slotDateStr, turno.hora, feriados);
                       const realtimeOccupancyCount = slotDateStr ? getOccupiedCountOnDate(turno.id, slotDateStr) : turno.asignados_ids.length;
                       const isFull = realtimeOccupancyCount >= turno.cupo_maximo;
 
@@ -402,41 +449,66 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                         <div 
                           key={turno.id}
                           className={`p-3 sm:p-4 rounded-2xl border transition-all flex flex-col justify-between gap-3 sm:gap-4 select-none ${
-                            holdsMyFijo 
-                              ? 'bg-sky-50/40 border-sky-300 shadow-inner' 
-                              : holdsMyIndividual 
-                                ? 'bg-emerald-50/50 border-emerald-300 shadow-inner' 
-                                : 'bg-slate-50/30 border-slate-200 hover:border-slate-300'
+                            statusFeriado.cerrado
+                              ? 'bg-rose-50/30 border-rose-200/80 opacity-80'
+                              : holdsMyFijo 
+                                ? 'bg-sky-50/40 border-sky-300 shadow-inner' 
+                                : holdsMyIndividual 
+                                  ? 'bg-emerald-50/50 border-emerald-300 shadow-inner' 
+                                  : statusFeriado.esFeriado
+                                    ? 'bg-amber-50/35 border-amber-300 hover:border-amber-400'
+                                    : 'bg-slate-50/30 border-slate-200 hover:border-slate-300'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-1.5">
                             <div className="flex items-center gap-2 sm:gap-3">
                               <div className={`p-1.5 sm:p-2.5 rounded-xl border shrink-0 ${
-                                holdsMyFijo 
-                                  ? 'bg-sky-100 text-sky-700 border-sky-200' 
-                                  : holdsMyIndividual 
-                                    ? 'bg-emerald-100 text-emerald-700 border-emerald-200' 
-                                    : 'bg-white text-slate-500 border-slate-200'
+                                statusFeriado.cerrado
+                                  ? 'bg-rose-100 text-rose-600 border-rose-200'
+                                  : holdsMyFijo 
+                                    ? 'bg-sky-100 text-sky-700 border-sky-200' 
+                                    : holdsMyIndividual 
+                                      ? 'bg-emerald-100 text-emerald-700 border-emerald-200' 
+                                      : statusFeriado.esFeriado
+                                        ? 'bg-amber-100 text-amber-700 border-amber-200'
+                                        : 'bg-white text-slate-500 border-slate-200'
                               }`}>
-                                <Calendar className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
+                                {statusFeriado.cerrado ? (
+                                  <CalendarOff className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
+                                ) : (
+                                  <Calendar className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
+                                )}
                               </div>
                               <div>
                                 <div className="flex items-center gap-1.5 flex-wrap">
-                                  <p className="text-sm sm:text-base font-black text-slate-800 tracking-tight">{turno.hora.slice(0, 5)} hs</p>
+                                  <p className={`text-sm sm:text-base font-black tracking-tight ${statusFeriado.cerrado ? 'text-slate-500 line-through' : 'text-slate-800'}`}>
+                                    {turno.hora.slice(0, 5)} hs
+                                  </p>
                                   {slotDateFormatted && (
                                     <span className="text-[9px] font-bold text-emerald-800 bg-emerald-100/80 border border-emerald-300 px-1.5 py-0.2 rounded font-mono capitalize">
                                       {slotDateFormatted}
                                     </span>
                                   )}
+                                  {statusFeriado.esFeriado && !statusFeriado.cerrado && (
+                                    <span className="text-[8px] font-extrabold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.2 rounded uppercase tracking-wider">
+                                      ⚡ H. Especial
+                                    </span>
+                                  )}
                                 </div>
-                                <p className="text-[9.5px] text-slate-600 font-mono font-semibold mt-0.5 sm:mt-1 leading-tight">
-                                  Ocupación: <span className="font-bold text-slate-900 font-sans">{realtimeOccupancyCount} / {turno.cupo_maximo}</span>
-                                </p>
+                                {statusFeriado.cerrado ? (
+                                  <p className="text-[9.5px] text-rose-700 font-semibold mt-0.5 sm:mt-1 leading-tight">
+                                    No se dicta por feriado
+                                  </p>
+                                ) : (
+                                  <p className="text-[9.5px] text-slate-600 font-mono font-semibold mt-0.5 sm:mt-1 leading-tight">
+                                    Ocupación: <span className="font-bold text-slate-900 font-sans">{realtimeOccupancyCount} / {turno.cupo_maximo}</span>
+                                  </p>
+                                )}
                                 <p className="text-[9.5px] text-slate-600 font-sans mt-0.5 font-semibold flex items-center gap-1">
                                   <span className="text-slate-400 font-normal">Profe:</span>
                                   <strong className="text-slate-800 font-bold">{turno.profesor || 'Por asignar'}</strong>
                                 </p>
-                                {holdsMyIndividual && (
+                                {holdsMyIndividual && !statusFeriado.cerrado && (
                                   <div className="mt-1.5 flex flex-wrap gap-1">
                                     {misReservasEnTurno.map(res => (
                                       <span key={res.id} className="text-[8px] font-mono font-bold text-emerald-800 bg-emerald-100/50 border border-emerald-200 px-1.5 py-0.2 rounded">
@@ -449,11 +521,15 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                             </div>
 
                             {holdsMyFijo && (
-                              <span className="text-[8px] bg-sky-100 text-sky-700 border border-sky-200 font-bold px-2 py-0.5 rounded-md uppercase tracking-widest font-mono shrink-0">
-                                TU FIJO
+                              <span className={`text-[8px] border font-bold px-2 py-0.5 rounded-md uppercase tracking-widest font-mono shrink-0 ${
+                                statusFeriado.cerrado
+                                  ? 'bg-rose-100 text-rose-700 border-rose-200'
+                                  : 'bg-sky-100 text-sky-700 border-sky-200'
+                              }`}>
+                                {statusFeriado.cerrado ? 'NO SE DICTA' : 'TU FIJO'}
                               </span>
                             )}
-                            {holdsMyIndividual && !holdsMyFijo && (
+                            {holdsMyIndividual && !holdsMyFijo && !statusFeriado.cerrado && (
                               <span className="text-[8px] bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold px-2 py-0.5 rounded-md uppercase tracking-widest font-mono shrink-0">
                                 RESERVADO
                               </span>
@@ -463,12 +539,19 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                           {/* Action Button Footer */}
                           <div className="border-t border-slate-100 pt-2.5 flex items-center justify-between text-xs mt-1">
                             <div className="shrink-0 mr-1.5">
-                              <span className={`inline-block w-2 h-2 rounded-full ${holdsMyFijo ? 'bg-sky-400 animate-pulse' : holdsMyIndividual ? 'bg-emerald-400' : 'bg-slate-200'}`}></span>
+                              <span className={`inline-block w-2 h-2 rounded-full ${
+                                statusFeriado.cerrado
+                                  ? 'bg-rose-400'
+                                  : holdsMyFijo
+                                    ? 'bg-sky-400 animate-pulse'
+                                    : holdsMyIndividual
+                                      ? 'bg-emerald-400'
+                                      : 'bg-slate-200'
+                              }`}></span>
                             </div>
 
                             <div className="flex-1 text-right">
                               {(() => {
-                                const statusFeriado = estadoTurnoFeriado(slotDateStr, turno.hora, feriados);
                                 if (statusFeriado.cerrado) {
                                   return (
                                     <span 
@@ -617,7 +700,8 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                   Fecha Seleccionada en la Semana:
                 </span>
 
-                {getAvailableDatesForTurn(selectedBookingTurno.dia).filter(isDateInSelectedWeek).map(dateStr => {
+                {[getDateForDayInSelectedWeek(selectedBookingTurno.dia)].filter(Boolean).map(dateStr => {
+                  const statusFeriadoModal = estadoTurnoFeriado(dateStr, selectedBookingTurno.hora, feriados);
                   const occupiedCount = getOccupiedCountOnDate(selectedBookingTurno.id, dateStr);
                   const isFullOnDate = occupiedCount >= selectedBookingTurno.cupo_maximo;
                   const isMatrizFijaWaitlist = (selectedBookingTurno.lista_espera_ids || []).includes(socio.id);
@@ -628,7 +712,12 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                   const isSuspendedOnDate = (socio.clases_suspendidas || []).some(s => s.turno_id === selectedBookingTurno.id && s.fecha === dateStr);
                   const miReservaIndividualEnFecha = (socio.reservas_individuales || []).find(r => r.turno_id === selectedBookingTurno.id && r.fecha === dateStr);
 
-                  const hasOtherBookingOnDate = (socio.reservas_individuales || []).some(r => r.fecha === dateStr && r.turno_id !== selectedBookingTurno.id) ||
+                  const hasOtherBookingOnDate = (socio.reservas_individuales || []).some(r => {
+                    if (r.fecha !== dateStr || r.turno_id === selectedBookingTurno.id) return false;
+                    const rTurn = turnos.find(t => t.id === r.turno_id);
+                    if (rTurn && estadoTurnoFeriado(dateStr, rTurn.hora, feriados).cerrado) return false;
+                    return true;
+                  }) ||
                                                 socio.turnos_fijos.some(tfId => {
                                                   if (tfId === selectedBookingTurno.id) return false;
                                                   const tfTurn = turnos.find(t => t.id === tfId);
@@ -637,6 +726,7 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                                                   const days = ['DOMINGO', 'LUNES', 'MARTES', 'MIERCOLES', 'JUEVES', 'VIERNES', 'SABADO'];
                                                   const dateDayName = days[dateObj.getDay()];
                                                   if (tfTurn.dia === dateDayName) {
+                                                    if (estadoTurnoFeriado(dateStr, tfTurn.hora, feriados).cerrado) return false;
                                                     const isSuspended = (socio.clases_suspendidas || []).some(s => s.turno_id === tfId && s.fecha === dateStr);
                                                     return !isSuspended;
                                                   }
@@ -653,19 +743,32 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                     <div key={dateStr} className="bg-white p-3.5 rounded-2xl border border-emerald-200 space-y-3 shadow-xs">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="font-black text-slate-900 text-sm capitalize">{dateFormatted}</p>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <p className="font-black text-slate-900 text-sm capitalize">{dateFormatted}</p>
+                            {statusFeriadoModal.esFeriado && !statusFeriadoModal.cerrado && (
+                              <span className="text-[9px] font-bold text-amber-900 bg-amber-100 border border-amber-300 px-1.5 py-0.5 rounded-md">
+                                ⚡ Horario Especial
+                              </span>
+                            )}
+                          </div>
                           <p className="text-[10px] text-slate-500 font-mono mt-0.5">
                             Ocupación: <strong className="text-slate-800">{occupiedCount}</strong> de {selectedBookingTurno.cupo_maximo} cupos
                           </p>
                         </div>
-                        {isFullOnDate && !miReservaIndividualEnFecha && (
+                        {!statusFeriadoModal.cerrado && isFullOnDate && !miReservaIndividualEnFecha && (
                           <span className="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-0.5 rounded-lg">
                             Lleno
                           </span>
                         )}
                       </div>
 
-                      {isSuspendedOnDate ? (
+                      {statusFeriadoModal.cerrado ? (
+                        <div className="pt-2 border-t border-slate-100">
+                          <span className="block w-full py-2 px-3 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold text-center">
+                            ⛔ {statusFeriadoModal.motivo || 'Este turno no se dicta por feriado.'}
+                          </span>
+                        </div>
+                      ) : isSuspendedOnDate ? (
                         <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
                           <span className="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg">
                             Clase Suspendida
@@ -859,6 +962,7 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                 <div className="grid grid-cols-1 gap-2">
                   {getDatesOfWeekdayInMonth(selectedReprogramTurno.dia, currentCalendarMonth).map(dateStr => {
                     const isSuspended = (socio.clases_suspendidas || []).some(s => s.turno_id === selectedReprogramTurno.id && s.fecha === dateStr);
+                    const statusFeriadoDate = estadoTurnoFeriado(dateStr, selectedReprogramTurno.hora, feriados);
                     const dateFormatted = new Date(dateStr + 'T00:00:00').toLocaleDateString('es-AR', {
                       weekday: 'long',
                       day: 'numeric',
@@ -866,13 +970,27 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                     });
 
                     return (
-                      <div key={dateStr} className="flex justify-between items-center bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+                      <div key={dateStr} className={`flex justify-between items-center p-3.5 rounded-2xl border text-xs ${
+                        statusFeriadoDate.cerrado ? 'bg-rose-50/50 border-rose-200' : 'bg-slate-50 border-slate-200'
+                      }`}>
                         <div>
                           <span className="font-bold text-slate-800 capitalize block">{dateFormatted}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">Turno Fijo Asignado</span>
+                          {statusFeriadoDate.esFeriado ? (
+                            <span className={`text-[10px] font-bold ${statusFeriadoDate.cerrado ? 'text-rose-700' : 'text-amber-700'}`}>
+                              {statusFeriadoDate.cerrado
+                                ? `🛑 Feriado (${statusFeriadoDate.feriado?.nombre}) · No se dicta`
+                                : `⚡ Horario Especial (${statusFeriadoDate.feriado?.nombre}) · Abierto`}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-mono">Turno Fijo Asignado</span>
+                          )}
                         </div>
 
-                        {isSuspended ? (
+                        {statusFeriadoDate.cerrado ? (
+                          <span className="text-[10px] font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg shrink-0">
+                            Cupo liberado
+                          </span>
+                        ) : isSuspended ? (
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg">
                               Clase Suspendida
@@ -955,6 +1073,7 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                 <div className="grid grid-cols-1 gap-2">
                   {getDatesOfWeekdayInMonth(selectedReprogramTurno.dia, nextCalendarMonth).map(dateStr => {
                     const isSuspended = (socio.clases_suspendidas || []).some(s => s.turno_id === selectedReprogramTurno.id && s.fecha === dateStr);
+                    const statusFeriadoDate = estadoTurnoFeriado(dateStr, selectedReprogramTurno.hora, feriados);
                     const dateFormatted = new Date(dateStr + 'T00:00:00').toLocaleDateString('es-AR', {
                       weekday: 'long',
                       day: 'numeric',
@@ -962,13 +1081,27 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                     });
 
                     return (
-                      <div key={dateStr} className="flex justify-between items-center bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs">
+                      <div key={dateStr} className={`flex justify-between items-center p-3.5 rounded-2xl border text-xs ${
+                        statusFeriadoDate.cerrado ? 'bg-rose-50/50 border-rose-200' : 'bg-slate-50 border-slate-200'
+                      }`}>
                         <div>
                           <span className="font-bold text-slate-800 capitalize block">{dateFormatted}</span>
-                          <span className="text-[10px] text-slate-400 font-mono">Turno Fijo Asignado</span>
+                          {statusFeriadoDate.esFeriado ? (
+                            <span className={`text-[10px] font-bold ${statusFeriadoDate.cerrado ? 'text-rose-700' : 'text-amber-700'}`}>
+                              {statusFeriadoDate.cerrado
+                                ? `🛑 Feriado (${statusFeriadoDate.feriado?.nombre}) · No se dicta`
+                                : `⚡ Horario Especial (${statusFeriadoDate.feriado?.nombre}) · Abierto`}
+                            </span>
+                          ) : (
+                            <span className="text-[10px] text-slate-400 font-mono">Turno Fijo Asignado</span>
+                          )}
                         </div>
 
-                        {isSuspended ? (
+                        {statusFeriadoDate.cerrado ? (
+                          <span className="text-[10px] font-bold text-rose-700 bg-rose-100 border border-rose-200 px-2.5 py-1 rounded-lg shrink-0">
+                            Cupo liberado
+                          </span>
+                        ) : isSuspended ? (
                           <div className="flex items-center gap-2">
                             <span className="text-[10px] font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2 py-1 rounded-lg">
                               Clase Suspendida

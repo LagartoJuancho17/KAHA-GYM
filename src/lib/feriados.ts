@@ -144,6 +144,48 @@ export interface EstadoTurnoFeriado {
 }
 
 /**
+ * Extrae un rango horario ("HH:mm" a "HH:mm") desde un texto libre de horario especial
+ * como "07:30 a 12:00 hs", "9:30 a 13 hs" o "Solo Mañana (07:30 - 12:00)".
+ */
+export function extraerRangoHorarioTexto(texto?: string): { desde: string; hasta: string } | null {
+  if (!texto || typeof texto !== 'string') return null;
+  const match = texto.match(/(\d{1,2})(?::(\d{2}))?\s*(?:hs?)?\s*(?:a|-|–|hasta)\s*(\d{1,2})(?::(\d{2}))?/i);
+  if (!match) return null;
+  const h1 = Number(match[1]);
+  const m1 = Number(match[2] ?? '0');
+  const h2 = Number(match[3]);
+  const m2 = Number(match[4] ?? '0');
+  if (
+    !Number.isFinite(h1) || !Number.isFinite(m1) ||
+    !Number.isFinite(h2) || !Number.isFinite(m2) ||
+    h1 < 0 || h1 > 23 || m1 < 0 || m1 > 59 ||
+    h2 < 0 || h2 > 23 || m2 < 0 || m2 > 59
+  ) {
+    return null;
+  }
+  const desde = `${String(h1).padStart(2, '0')}:${String(m1).padStart(2, '0')}`;
+  const hasta = `${String(h2).padStart(2, '0')}:${String(m2).padStart(2, '0')}`;
+  if (desde > hasta) return null;
+  return { desde, hasta };
+}
+
+/**
+ * Normaliza una lista de horas habilitadas a formato "HH:mm" sin duplicados y ordenadas.
+ */
+export function normalizarHorasHabilitadas(horas?: unknown): string[] {
+  if (!Array.isArray(horas)) return [];
+  const set = new Set<string>();
+  for (const h of horas) {
+    if (typeof h !== 'string') continue;
+    const clean = h.trim().substring(0, 5);
+    if (/^\d{2}:\d{2}$/.test(clean)) {
+      set.add(clean);
+    }
+  }
+  return Array.from(set).sort();
+}
+
+/**
  * Determina el estado de un turno específico (fecha y hora) durante un feriado.
  * Permite manejar feriados de cierre total o feriados con horarios especiales/reducidos.
  */
@@ -182,14 +224,15 @@ export function estadoTurnoFeriado(
   const horaClean = hora.trim().substring(0, 5);
 
   // 3. Verificamos si hay lista explícita de turnos habilitados
-  if (Array.isArray(f.horas_habilitadas) && f.horas_habilitadas.length > 0) {
-    const habilitado = f.horas_habilitadas.some(h => h.trim().substring(0, 5) === horaClean);
+  const horasNorm = normalizarHorasHabilitadas(f.horas_habilitadas);
+  if (horasNorm.length > 0) {
+    const habilitado = horasNorm.includes(horaClean);
     if (!habilitado) {
       return {
         esFeriado: true,
         cerrado: true,
         feriado: f,
-        motivo: `Fuera del horario especial del feriado (${f.horario_especial || f.horas_habilitadas.join(', ') + ' hs'})`,
+        motivo: `Fuera del horario especial del feriado (${f.horario_especial || horasNorm.join(', ') + ' hs'})`,
         esHorarioEspecial: false
       };
     }
@@ -223,7 +266,28 @@ export function estadoTurnoFeriado(
     };
   }
 
-  // 5. Sin filtros específicos por turno: opera todo el día con horario especial
+  // 5. Fallback defensivo: si el feriado tiene texto de horario especial con rango ("07:30 a 12:00")
+  const rangoTexto = extraerRangoHorarioTexto(f.horario_especial);
+  if (rangoTexto) {
+    const enRango = horaClean >= rangoTexto.desde && horaClean <= rangoTexto.hasta;
+    if (!enRango) {
+      return {
+        esFeriado: true,
+        cerrado: true,
+        feriado: f,
+        motivo: `Fuera del horario especial del feriado (${rangoTexto.desde} a ${rangoTexto.hasta} hs)`,
+        esHorarioEspecial: false
+      };
+    }
+    return {
+      esFeriado: true,
+      cerrado: false,
+      feriado: f,
+      esHorarioEspecial: true
+    };
+  }
+
+  // 6. Sin filtros específicos por turno: opera todo el día con horario especial
   return {
     esFeriado: true,
     cerrado: false,
@@ -323,4 +387,311 @@ export function generarNovedadDeFeriado(feriado: Feriado, publicadoPor: string =
     categoria: 'TURNOS',
     destacado: true
   };
+}
+
+/**
+ * Cuenta cuántas clases fijas de un socio dentro de un mes ('YYYY-MM') caen en
+ * turnos cerrados por feriado (cierre total o fuera del horario especial),
+ * sin contar duplicadas aquellas que el socio ya suspendió con crédito.
+ */
+export function contarClasesFijasCerradasPorFeriado(params: {
+  turnosFijos: string[];
+  mes: string;
+  feriados: Feriado[];
+  clasesSuspendidas?: Array<{ turno_id: string; fecha: string; reintegrado?: boolean }>;
+}): number {
+  const { turnosFijos = [], mes, feriados = [], clasesSuspendidas = [] } = params;
+  if (!mes || !Array.isArray(turnosFijos) || turnosFijos.length === 0 || !Array.isArray(feriados) || feriados.length === 0) {
+    return 0;
+  }
+  const [anio, m] = mes.split('-').map(Number);
+  if (!anio || !m || m < 1 || m > 12) return 0;
+
+  const DIAS_NUM: Record<string, number> = {
+    DOMINGO: 0, LUNES: 1, MARTES: 2, MIERCOLES: 3, JUEVES: 4, VIERNES: 5, SABADO: 6
+  };
+  const diasDelMes = new Date(anio, m, 0).getDate();
+  let cerradas = 0;
+
+  for (const tfId of turnosFijos) {
+    const [diaStr, horaStr] = String(tfId || '').split('-');
+    const targetDay = DIAS_NUM[diaStr?.toUpperCase?.()];
+    if (targetDay === undefined || !horaStr) continue;
+
+    for (let d = 1; d <= diasDelMes; d++) {
+      if (new Date(anio, m - 1, d).getDay() !== targetDay) continue;
+      const fecha = `${anio}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      if (!estadoTurnoFeriado(fecha, horaStr, feriados).cerrado) continue;
+      const yaSuspendidaConCredito = clasesSuspendidas.some(
+        s => s.turno_id === tfId && s.fecha === fecha && s.reintegrado
+      );
+      if (!yaSuspendidaConCredito) {
+        cerradas++;
+      }
+    }
+  }
+  return cerradas;
+}
+
+export interface AuditLogFeriadoInput {
+  id?: string;
+  accion: string;
+  detalles: any;
+  creado_at: string;
+  usuario_email?: string;
+}
+
+export interface ResultadoReconstruccionFeriados {
+  feriados: Feriado[];
+  feriadosParaBackfill: Feriado[];
+}
+
+function normalizarObjetoFeriado(raw: any, fallbackId: string, fallbackCreadoAt: string): Feriado | null {
+  const fecha = typeof raw?.fecha === 'string' ? raw.fecha.trim().slice(0, 10) : '';
+  const nombre = typeof raw?.nombre === 'string' ? raw.nombre.trim() : '';
+  if (!fecha || !nombre) return null;
+
+  const cerrado = raw.cerrado !== false;
+  const horasHabilitadas = cerrado ? [] : normalizarHorasHabilitadas(raw.horas_habilitadas);
+  return {
+    id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
+    fecha: fecha === '2026-11-20' ? '2026-11-23' : fecha,
+    nombre: fecha === '2026-11-20' ? 'Día de la Soberanía Nacional (Trasladado)' : nombre,
+    tipo: (raw.tipo as TipoFeriado) || 'INAMOVIBLE',
+    cerrado,
+    horario_especial: cerrado ? '' : (typeof raw.horario_especial === 'string' ? raw.horario_especial.trim() : ''),
+    horas_habilitadas: horasHabilitadas,
+    hora_desde: cerrado ? '' : (typeof raw.hora_desde === 'string' ? raw.hora_desde.trim() : ''),
+    hora_hasta: cerrado ? '' : (typeof raw.hora_hasta === 'string' ? raw.hora_hasta.trim() : ''),
+    observaciones: typeof raw.observaciones === 'string' ? raw.observaciones.trim() : '',
+    activo: raw.activo !== false,
+    creado_at: typeof raw.creado_at === 'string' && raw.creado_at ? raw.creado_at : fallbackCreadoAt
+  };
+}
+
+/**
+ * Reconstruye la lista autoritativa de feriados combinando:
+ * 1. Feriados nacionales del año base (seed inicial),
+ * 2. Filas de la tabla `feriados` de Supabase (si existe),
+ * 3. Eventos en `logs_auditoria` (`ALTA_FERIADO`, `FERIADO_EDITADO`, `BAJA_FERIADO`, `CARGA_FERIADOS_NACIONALES`),
+ * 4. Feriados locales más completos que aún no se respaldaron en `logs_auditoria` (backfill).
+ *
+ * Garantiza sincronización 100% entre dispositivos (Admin PC/Celular <-> Socios)
+ * incluso cuando la tabla dedicada `feriados` no fue creada todavía en Supabase.
+ */
+export function reconstruirFeriadosDesdeAuditLogs(params: {
+  logs: AuditLogFeriadoInput[];
+  feriadosDb?: Feriado[];
+  feriadosLocales?: Feriado[];
+  anioBase?: number;
+}): ResultadoReconstruccionFeriados {
+  const {
+    logs = [],
+    feriadosDb = [],
+    feriadosLocales = [],
+    anioBase = new Date().getFullYear()
+  } = params;
+
+  const map = new Map<string, Feriado>();
+
+  const buscarKeyPorIdOFecha = (id?: string, fecha?: string): string | undefined => {
+    if (id && map.has(id)) return id;
+    if (fecha) {
+      for (const [k, v] of map.entries()) {
+        if (v.fecha === fecha) return k;
+      }
+    }
+    return undefined;
+  };
+
+  // 1. Base: tabla feriados de DB si existe, si no seed oficial del año base
+  if (Array.isArray(feriadosDb) && feriadosDb.length > 0) {
+    feriadosDb.forEach((raw, idx) => {
+      const f = normalizarObjetoFeriado(raw, `feriado-db-${idx + 1}`, new Date().toISOString());
+      if (f) map.set(f.id, f);
+    });
+  } else {
+    const seed = generarFeriadosNacionales(anioBase);
+    seed.forEach((raw, idx) => {
+      const f = normalizarObjetoFeriado(raw, `feriado-${anioBase}-${idx + 1}`, `${anioBase}-01-01T00:00:00.000Z`);
+      if (f) map.set(f.id, f);
+    });
+  }
+
+  const eliminadosIds = new Set<string>();
+  const eliminadosFechas = new Set<string>();
+  const fechasConLogCompleto = new Set<string>();
+  const fechasDesdeLogs = new Set<string>();
+
+  // 2. Reproducir logs en orden cronológico ascendente
+  const logsOrdenados = [...logs]
+    .filter(l =>
+      l && (
+        l.accion === 'ALTA_FERIADO' ||
+        l.accion === 'FERIADO_EDITADO' ||
+        l.accion === 'BAJA_FERIADO' ||
+        l.accion === 'CARGA_FERIADOS_NACIONALES'
+      )
+    )
+    .sort((a, b) => String(a.creado_at || '').localeCompare(String(b.creado_at || '')));
+
+  for (const log of logsOrdenados) {
+    const det = log.detalles || {};
+    const ts = log.creado_at || new Date().toISOString();
+
+    if (log.accion === 'CARGA_FERIADOS_NACIONALES') {
+      if (Array.isArray(det.feriados)) {
+        for (const raw of det.feriados) {
+          const f = normalizarObjetoFeriado(raw, `feriado-nac-${raw?.fecha || ts}`, ts);
+          if (!f) continue;
+          if (!buscarKeyPorIdOFecha(f.id, f.fecha)) {
+            map.set(f.id, f);
+          }
+          eliminadosIds.delete(f.id);
+          eliminadosFechas.delete(f.fecha);
+        }
+      } else if (det.anio) {
+        const anio = Number(det.anio);
+        const oficiales = generarFeriadosNacionales(anio);
+        oficiales.forEach((raw, idx) => {
+          const f = normalizarObjetoFeriado(raw, `feriado-${anio}-${idx + 1}`, ts);
+          if (f && !buscarKeyPorIdOFecha(f.id, f.fecha)) {
+            map.set(f.id, f);
+          }
+        });
+      }
+      continue;
+    }
+
+    if (log.accion === 'ALTA_FERIADO') {
+      const fuente = det.feriado && typeof det.feriado === 'object' ? det.feriado : det;
+      const fechaRaw = typeof fuente?.fecha === 'string' ? fuente.fecha.trim().slice(0, 10) : '';
+      const fallbackId = (typeof fuente?.id === 'string' && fuente.id) || (typeof det.id === 'string' && det.id) || `feriado-log-${fechaRaw || log.id || ts}`;
+      const f = normalizarObjetoFeriado(fuente, fallbackId, ts);
+      if (!f) continue;
+
+      const existingKey = buscarKeyPorIdOFecha(f.id, f.fecha);
+      if (existingKey && existingKey !== f.id) {
+        map.delete(existingKey);
+      }
+      map.set(f.id, f);
+      eliminadosIds.delete(f.id);
+      eliminadosFechas.delete(f.fecha);
+      fechasDesdeLogs.add(f.fecha);
+
+      const tieneDetalleCompleto =
+        Boolean(det.feriado) ||
+        f.cerrado ||
+        (Array.isArray(fuente.horas_habilitadas) && fuente.horas_habilitadas.length > 0) ||
+        Boolean(fuente.horario_especial) ||
+        Boolean(fuente.hora_desde || fuente.hora_hasta);
+      if (tieneDetalleCompleto) {
+        fechasConLogCompleto.add(f.fecha);
+      }
+      continue;
+    }
+
+    if (log.accion === 'FERIADO_EDITADO') {
+      const fuenteCompleta = det.feriado && typeof det.feriado === 'object' ? det.feriado : null;
+      const updates = det.updates && typeof det.updates === 'object' ? det.updates : {};
+      const targetId = det.id || fuenteCompleta?.id;
+      const targetFecha = fuenteCompleta?.fecha || det.fecha || updates.fecha;
+
+      const existingKey = buscarKeyPorIdOFecha(targetId, targetFecha);
+      const previo = existingKey ? map.get(existingKey) : undefined;
+
+      const mergedRaw = previo
+        ? { ...previo, ...updates, ...(fuenteCompleta || {}) }
+        : (fuenteCompleta || { id: targetId, ...updates });
+
+      const f = normalizarObjetoFeriado(
+        mergedRaw,
+        previo?.id || targetId || `feriado-edit-${targetFecha || ts}`,
+        previo?.creado_at || ts
+      );
+      if (!f) continue;
+
+      if (existingKey && existingKey !== f.id) {
+        map.delete(existingKey);
+      }
+      map.set(f.id, f);
+      eliminadosIds.delete(f.id);
+      eliminadosFechas.delete(f.fecha);
+      fechasDesdeLogs.add(f.fecha);
+      fechasConLogCompleto.add(f.fecha);
+      continue;
+    }
+
+    if (log.accion === 'BAJA_FERIADO') {
+      const targetId = typeof det.id === 'string' ? det.id : undefined;
+      const targetFecha = typeof det.fecha === 'string' ? det.fecha.trim().slice(0, 10) : undefined;
+      const existingKey = buscarKeyPorIdOFecha(targetId, targetFecha);
+      if (existingKey) {
+        const removed = map.get(existingKey);
+        if (removed) {
+          eliminadosIds.add(removed.id);
+          eliminadosFechas.add(removed.fecha);
+        }
+        map.delete(existingKey);
+      }
+      if (targetId) eliminadosIds.add(targetId);
+      if (targetFecha) eliminadosFechas.add(targetFecha);
+    }
+  }
+
+  // 3. Backfill desde localStorage si este navegador tiene feriados custom o más completos
+  // que todavía no llegaron a logs_auditoria (ej: horas_habilitadas creadas antes de este fix).
+  const seedFechasOficiales = new Set(generarFeriadosNacionales(anioBase).map(f => f.fecha));
+  const feriadosParaBackfill: Feriado[] = [];
+
+  if (Array.isArray(feriadosLocales) && feriadosLocales.length > 0) {
+    for (const rawLocal of feriadosLocales) {
+      const localF = normalizarObjetoFeriado(rawLocal, rawLocal?.id || `feriado-local-${rawLocal?.fecha}`, new Date().toISOString());
+      if (!localF) continue;
+      if (eliminadosIds.has(localF.id) || eliminadosFechas.has(localF.fecha)) continue;
+
+      const existingKey = buscarKeyPorIdOFecha(localF.id, localF.fecha);
+      const existente = existingKey ? map.get(existingKey) : undefined;
+
+      if (!existente) {
+        // Feriado creado localmente en este navegador que aún no está en Supabase
+        if (!seedFechasOficiales.has(localF.fecha)) {
+          map.set(localF.id, localF);
+          feriadosParaBackfill.push(localF);
+        }
+      } else {
+        // Si el log remoto era legado (sin horas_habilitadas ni horario_especial) y el local sí los tiene,
+        // enriquecemos con el local y lo subimos a Supabase.
+        const localTieneHorarioEspecial =
+          !localF.cerrado &&
+          ((localF.horas_habilitadas && localF.horas_habilitadas.length > 0) ||
+            Boolean(localF.horario_especial) ||
+            Boolean(localF.hora_desde || localF.hora_hasta));
+        const existenteSinDetalle =
+          !fechasConLogCompleto.has(localF.fecha) &&
+          (!existente.horas_habilitadas || existente.horas_habilitadas.length === 0) &&
+          !existente.horario_especial &&
+          !existente.hora_desde &&
+          !existente.hora_hasta;
+
+        const esSeedModificadoLocalmente =
+          seedFechasOficiales.has(localF.fecha) &&
+          !fechasDesdeLogs.has(localF.fecha) &&
+          (localF.cerrado !== existente.cerrado || localF.activo !== existente.activo || localTieneHorarioEspecial);
+
+        if ((localTieneHorarioEspecial && existenteSinDetalle) || esSeedModificadoLocalmente) {
+          const combinado: Feriado = {
+            ...existente,
+            ...localF,
+            id: existente.id
+          };
+          map.set(existente.id, combinado);
+          feriadosParaBackfill.push(combinado);
+        }
+      }
+    }
+  }
+
+  const feriados = Array.from(map.values()).sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return { feriados, feriadosParaBackfill };
 }

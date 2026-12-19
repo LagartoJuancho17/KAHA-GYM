@@ -315,17 +315,25 @@ export const TurnosGrid: React.FC = () => {
             <span>Socios con Prioridad</span>
           </button>
 
-          {proximoFeriadoInfo?.mostrar && (
-            <button
-              onClick={() => setShowFeriadosModal(true)}
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-[11px] sm:text-xs transition-all shadow-xs cursor-pointer border-none shrink-0 animate-pulse"
-              id="btn-configurar-feriados"
-              title={`Faltan ${proximoFeriadoInfo.diasFaltantes} días para el feriado: ${proximoFeriadoInfo.feriado.nombre}`}
-            >
-              <CalendarOff className="w-3.5 h-3.5 text-indigo-200" />
-              <span>Feriado ({proximoFeriadoInfo.diasFaltantes === 0 ? '¡Hoy!' : `en ${proximoFeriadoInfo.diasFaltantes}d`})</span>
-            </button>
-          )}
+          <button
+            onClick={() => setShowFeriadosModal(true)}
+            className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white font-semibold text-[11px] sm:text-xs transition-all shadow-xs cursor-pointer border-none shrink-0 ${
+              proximoFeriadoInfo?.mostrar ? 'animate-pulse' : ''
+            }`}
+            id="btn-configurar-feriados"
+            title={
+              proximoFeriadoInfo?.mostrar
+                ? `Faltan ${proximoFeriadoInfo.diasFaltantes} días para el feriado: ${proximoFeriadoInfo.feriado.nombre}`
+                : 'Configurar feriados nacionales o días con horario especial'
+            }
+          >
+            <CalendarOff className="w-3.5 h-3.5 text-indigo-200" />
+            <span>
+              {proximoFeriadoInfo?.mostrar
+                ? `Feriado (${proximoFeriadoInfo.diasFaltantes === 0 ? '¡Hoy!' : `en ${proximoFeriadoInfo.diasFaltantes}d`})`
+                : 'Feriados'}
+            </span>
+          </button>
 
           <button
             onClick={() => {

@@ -81,11 +81,13 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
   }, [isOpen, showForm, onClose]);
 
   const handleOpenNew = () => {
+    const hoyStr = hoyArgentina();
+    const fechaDefault = hoyStr.startsWith(String(selectedYear)) ? hoyStr : `${selectedYear}-01-01`;
     setEditingId(null);
     setFormData({
-      fecha: `${selectedYear}-05-01`,
+      fecha: fechaDefault,
       nombre: '',
-      tipo: 'INAMOVIBLE',
+      tipo: 'GIMNASIO',
       cerrado: true,
       horario_especial: '',
       horas_habilitadas: [],
@@ -141,30 +143,54 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
     });
   };
 
-  // Preset hours applications
+  // Turnos reales existentes en el día de la semana correspondiente a la fecha elegida
+  const horasDisponiblesDia = useMemo<string[]>(() => {
+    const DIAS_MAP: Record<number, string> = {
+      0: 'DOMINGO', 1: 'LUNES', 2: 'MARTES', 3: 'MIERCOLES', 4: 'JUEVES', 5: 'VIERNES', 6: 'SABADO'
+    };
+    if (formData.fecha && /^\d{4}-\d{2}-\d{2}$/.test(formData.fecha) && Array.isArray(turnos) && turnos.length > 0) {
+      const [y, m, d] = formData.fecha.split('-').map(Number);
+      const diaNombre = DIAS_MAP[new Date(y, m - 1, d).getDay()];
+      const horasDelDia = Array.from(
+        new Set(
+          turnos
+            .filter(t => t.dia === diaNombre)
+            .map(t => t.hora.trim().substring(0, 5))
+        )
+      ).sort();
+      if (horasDelDia.length > 0) return horasDelDia;
+    }
+    return [...HORAS_GIMNASIO_ESTANDAR];
+  }, [formData.fecha, turnos]);
+
+  // Preset hours applications (filtradas por los turnos reales de ese día)
   const aplicarPresetHoras = (preset: 'MANANA' | 'MANANA_REDUCIDA' | 'TARDE' | 'TARDE_REDUCIDA' | 'TODAS' | 'NINGUNA') => {
+    const filtrar = (cand: string[]) => {
+      const res = cand.filter(h => horasDisponiblesDia.includes(h));
+      return res.length > 0 ? res : cand;
+    };
     let horas: string[] = [];
     let texto = '';
 
     switch (preset) {
       case 'MANANA':
-        horas = ['07:30', '08:30', '09:30', '10:30', '11:30', '12:00'];
-        texto = 'Turno Mañana (07:30 a 13:00 hs)';
+        horas = filtrar(['07:30', '08:30', '09:30', '10:30', '11:30', '12:00']);
+        texto = `Turno Mañana (${horas[0]} a ${horas[horas.length - 1]} hs)`;
         break;
       case 'MANANA_REDUCIDA':
-        horas = ['09:30', '10:30', '11:30', '12:00'];
-        texto = 'Mañana Reducida (09:30 a 13:00 hs)';
+        horas = filtrar(['09:30', '10:30', '11:30', '12:00']);
+        texto = `Mañana Reducida (${horas[0]} a ${horas[horas.length - 1]} hs)`;
         break;
       case 'TARDE':
-        horas = ['15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
-        texto = 'Turno Tarde (15:00 a 22:00 hs)';
+        horas = filtrar(['15:00', '16:00', '17:00', '18:00', '19:00', '20:00', '21:00']);
+        texto = `Turno Tarde (${horas[0]} a ${horas[horas.length - 1]} hs)`;
         break;
       case 'TARDE_REDUCIDA':
-        horas = ['16:00', '17:00', '18:00', '19:00'];
-        texto = 'Tarde Reducida (16:00 a 20:00 hs)';
+        horas = filtrar(['16:00', '17:00', '18:00', '19:00']);
+        texto = `Tarde Reducida (${horas[0]} a ${horas[horas.length - 1]} hs)`;
         break;
       case 'TODAS':
-        horas = [...HORAS_GIMNASIO_ESTANDAR];
+        horas = [...horasDisponiblesDia];
         texto = 'Horario Normal Completo';
         break;
       case 'NINGUNA':
@@ -200,13 +226,28 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
     const dateObj = new Date(year, month - 1, day);
     const diaNombre = DIAS_SEMANA_MAP[dateObj.getDay()];
 
+    const horasHabilitadasSet = new Set(
+      (f.horas_habilitadas || []).map(h => h.trim().substring(0, 5))
+    );
+    const turnoEstaCerrado = (horaTurno: string) => {
+      if (f.cerrado) return true;
+      if (horasHabilitadasSet.size === 0) return false;
+      return !horasHabilitadasSet.has(horaTurno.trim().substring(0, 5));
+    };
+
     const destinatariosMap = new Map<string, { nombre: string; email: string }>();
 
-    // 1. Alumnos fijos de este día de la semana
+    // 1. Alumnos fijos de este día cuyo turno queda CERRADO (en cierre total, todos; en horario especial, solo los de turnos no habilitados)
     (clientes || []).forEach(c => {
-      if (c.estado !== 'ACTIVO' && (c.estado as any) !== 'PENDIENTE_PAGO') return;
+      if (c.activo === false) return;
+      if (c.estado !== 'ACTIVO' && (c.estado as any) !== 'PENDIENTE_PAGO' && (c.estado as any) !== 'CON_DEUDA') return;
       if (!Array.isArray(c.turnos_fijos)) return;
-      if (c.turnos_fijos.some(tf => tf.toUpperCase().startsWith(diaNombre))) {
+      const tieneTurnoCerradoEseDia = c.turnos_fijos.some(tf => {
+        const [diaTf, horaTf] = String(tf).split('-');
+        if (diaTf?.toUpperCase() !== diaNombre) return false;
+        return turnoEstaCerrado(horaTf || '');
+      });
+      if (tieneTurnoCerradoEseDia) {
         if (c.email && !c.email.toLowerCase().startsWith('invitado-') && !c.email.endsWith('@kaha.com')) {
           destinatariosMap.set(c.id, {
             nombre: `${c.nombre} ${c.apellido || ''}`.trim(),
@@ -216,35 +257,44 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
       }
     });
 
-    // 2. Alumnos con reserva individual o recupero en esta fecha
-    (turnos || []).filter(t => t.dia === diaNombre).forEach(t => {
-      ((t as any).participantes || []).forEach((p: any) => {
-        if (typeof p === 'object' && p.fecha === f.fecha) {
-          const c = (clientes || []).find(cli => cli.id === p.clienteId);
-          if (c && c.email && !c.email.toLowerCase().startsWith('invitado-') && !c.email.endsWith('@kaha.com')) {
-            destinatariosMap.set(c.id, {
-              nombre: `${c.nombre} ${c.apellido || ''}`.trim(),
-              email: c.email
-            });
-          }
-        }
+    // 2. Alumnos con reserva individual en esta fecha en un turno cerrado
+    (clientes || []).forEach(c => {
+      if (c.activo === false) return;
+      const tieneResCerrada = (c.reservas_individuales || []).some(r => {
+        if (r.fecha !== f.fecha) return false;
+        const horaRes = String(r.turno_id || '').split('-')[1] || '';
+        return turnoEstaCerrado(horaRes);
       });
+      if (tieneResCerrada && c.email && !c.email.toLowerCase().startsWith('invitado-') && !c.email.endsWith('@kaha.com')) {
+        destinatariosMap.set(c.id, {
+          nombre: `${c.nombre} ${c.apellido || ''}`.trim(),
+          email: c.email
+        });
+      }
     });
 
     const destinatarios = Array.from(destinatariosMap.values());
     if (destinatarios.length === 0) {
-      addToast('success', 'Feriado guardado. No hay socios con turnos fijos registrados para este día.');
+      addToast('success', 'Feriado guardado. No hay socios afectados en turnos cerrados para este día.');
       return;
     }
 
+    const listaHorasAbiertas = (f.horas_habilitadas || []).map(h => `${h} hs`).join(', ');
     const detalleHorario = f.cerrado
       ? 'El gimnasio permanecerá CERRADO durante toda la jornada.'
-      : `El gimnasio abrirá con HORARIO ESPECIAL: ${f.horario_especial || ((f.horas_habilitadas || []).join(', ') + ' hs')}.`;
+      : `El gimnasio abrirá con HORARIO ESPECIAL (${f.horario_especial || listaHorasAbiertas}). Turnos habilitados: ${listaHorasAbiertas || 'consultar en la app'}.`;
 
-    const mensajeHtml = `Hola {nombre}!<br><br>
+    const mensajeHtml = f.cerrado
+      ? `Hola {nombre}!<br><br>
 Te informamos que el día <strong>${f.fecha}</strong> es feriado (<strong>${f.nombre}</strong>).<br><br>
 <strong>Estado del Gimnasio:</strong> ${detalleHorario}<br><br>
-Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu cupo queda liberado para que puedas reasignarlo y entrenar ese día (en caso de horario especial) o cualquier otro día disponible del mes.<br><br>
+Tu turno habitual correspondiente a ese día no se dicta y tu cupo queda liberado para que puedas reasignarlo cualquier otro día disponible del mes desde la app.<br><br>
+¡Muchas gracias y buen entrenamiento!<br>
+— Equipo KAHA GYM`
+      : `Hola {nombre}!<br><br>
+Te informamos que el día <strong>${f.fecha}</strong> (<strong>${f.nombre}</strong>) funcionaremos con horario especial.<br><br>
+<strong>Estado del Gimnasio:</strong> ${detalleHorario}<br><br>
+Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cupo queda liberado para que puedas reservar en alguno de los turnos habilitados de esa jornada o cualquier otro día disponible del mes desde la app.<br><br>
 ¡Muchas gracias y buen entrenamiento!<br>
 — Equipo KAHA GYM`;
 
@@ -284,11 +334,18 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
       return;
     }
 
-    // Validation for special schedule
-    if (!formData.cerrado && formData.horas_habilitadas.length === 0 && !formData.horario_especial.trim()) {
-      setFormError('Al seleccionar Horario Especial, debés seleccionar al menos un turno habilitado o especificar el horario.');
+    // Validation for special schedule: exigir al menos 1 turno seleccionado para evitar abrir todo el día por error
+    if (!formData.cerrado && formData.horas_habilitadas.length === 0) {
+      setFormError('En Horario Especial debés seleccionar al menos un turno habilitado (o usar una plantilla rápida como "Solo Mañana").');
       return;
     }
+
+    const horasFinales = formData.cerrado
+      ? []
+      : [...formData.horas_habilitadas].sort();
+    const horarioEspecialFinal = formData.cerrado
+      ? ''
+      : (formData.horario_especial.trim() || `${horasFinales[0]} a ${horasFinales[horasFinales.length - 1]} hs (${horasFinales.length} turnos)`);
 
     setIsSubmitting(true);
     try {
@@ -297,8 +354,8 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
         nombre: formData.nombre.trim(),
         tipo: formData.tipo,
         cerrado: formData.cerrado,
-        horario_especial: formData.cerrado ? '' : formData.horario_especial.trim(),
-        horas_habilitadas: formData.cerrado ? [] : formData.horas_habilitadas,
+        horario_especial: horarioEspecialFinal,
+        horas_habilitadas: horasFinales,
         hora_desde: formData.cerrado ? '' : formData.hora_desde,
         hora_hasta: formData.cerrado ? '' : formData.hora_hasta,
         observaciones: formData.observaciones.trim(),
@@ -319,6 +376,11 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
           setIsSubmitting(false);
           return;
         }
+      }
+
+      const savedYear = Number(formData.fecha.split('-')[0]);
+      if (Number.isFinite(savedYear) && savedYear >= 2025 && savedYear <= 2027) {
+        setSelectedYear(savedYear);
       }
 
       if (formData.notificarEmail) {
@@ -622,7 +684,7 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
                               <span>Plantillas Rápidas:</span>
                             </label>
                             <span className="text-[10px] text-slate-500 font-mono shrink-0">
-                              {formData.horas_habilitadas.length} / {HORAS_GIMNASIO_ESTANDAR.length} turnos
+                              {formData.horas_habilitadas.length} / {horasDisponiblesDia.length} turnos
                             </span>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
@@ -677,7 +739,7 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
                             Seleccioná qué turnos se dictan en este feriado:
                           </label>
                           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-7 gap-2 sm:gap-1.5">
-                            {HORAS_GIMNASIO_ESTANDAR.map(hora => {
+                            {horasDisponiblesDia.map(hora => {
                               const isChecked = formData.horas_habilitadas.includes(hora);
                               return (
                                 <button
@@ -880,7 +942,7 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
                                   <span>Horario Especial: {f.horario_especial || `${turnosHabilitados.length} turnos habilitados`}</span>
                                 </div>
 
-                                {turnosHabilitados.length > 0 && (
+                                {turnosHabilitados.length > 0 ? (
                                   <div className="flex flex-wrap gap-1 items-center pt-0.5">
                                     <span className="text-[9px] font-bold text-slate-400 mr-0.5">Abren:</span>
                                     {turnosHabilitados.map(hora => (
@@ -889,6 +951,10 @@ Tu turno habitual correspondiente a ese día se da de baja automáticamente y tu
                                       </span>
                                     ))}
                                   </div>
+                                ) : (
+                                  <p className="text-[10px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                                    ⚠️ Sin horarios seleccionados — tocá Editar (✏️) para elegir qué turnos abren este día.
+                                  </p>
                                 )}
                               </div>
                             )}
