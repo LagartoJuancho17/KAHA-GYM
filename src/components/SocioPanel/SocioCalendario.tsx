@@ -8,7 +8,10 @@ import {
   esFeriado,
   estadoTurnoFeriado,
   normalizarHorasHabilitadas,
-  contarClasesFijasCerradasPorFeriado
+  contarClasesFijasCerradasPorFeriado,
+  reservaCerradaPorFeriado,
+  esEntradaLibre,
+  textoEntradaLibre
 } from '../../lib/feriados';
 import { balanceDelMes } from '../../lib/cuposMensuales';
 
@@ -190,8 +193,9 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
   }, [turnos, activeDay]);
 
   const activeIndividualReservations = useMemo(() => {
-    return (socio.reservas_individuales || []).filter(r => r.fecha.startsWith(currentCalendarMonth));
-  }, [socio, currentCalendarMonth]);
+    // Las reservas en turnos que no se dictan por feriado no consumen cupo (el cupo vuelve al socio).
+    return (socio.reservas_individuales || []).filter(r => r.fecha.startsWith(currentCalendarMonth) && !reservaCerradaPorFeriado(r, feriados));
+  }, [socio, currentCalendarMonth, feriados]);
 
   const suspendedClassesThisMonth = useMemo(() => {
     return (socio.clases_suspendidas || []).filter(s => s.fecha.startsWith(currentCalendarMonth));
@@ -347,8 +351,8 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                       feriadoDelDia.cerrado
                         ? (isActive ? 'bg-rose-300 text-rose-950' : 'bg-rose-100 text-rose-800')
                         : (isActive ? 'bg-amber-300 text-amber-950' : 'bg-amber-100 text-amber-800')
-                    }`} title={`Feriado: ${feriadoDelDia.nombre}${feriadoDelDia.cerrado ? ' (Cerrado)' : ` (${feriadoDelDia.horario_especial || 'Horario Especial'})`}`}>
-                      {feriadoDelDia.cerrado ? '⛔ Cerrado' : '⚡ Especial'}
+                    }`} title={`Feriado: ${feriadoDelDia.nombre}${esEntradaLibre(feriadoDelDia) ? ` (${textoEntradaLibre(feriadoDelDia)})` : feriadoDelDia.cerrado ? ' (Cerrado)' : ` (${feriadoDelDia.horario_especial || 'Horario Especial'})`}`}>
+                      {esEntradaLibre(feriadoDelDia) ? '🚪 Libre' : feriadoDelDia.cerrado ? '⛔ Cerrado' : '⚡ Especial'}
                     </span>
                   ) : isToday ? (
                     <span className={`text-[7.5px] font-extrabold uppercase px-1.5 py-0.2 rounded-full tracking-wider mt-0.5 ${
@@ -394,11 +398,13 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                 <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
                   feriadoActivo.cerrado ? 'bg-rose-200 text-rose-900' : 'bg-amber-200 text-amber-900'
                 }`}>
-                  {feriadoActivo.cerrado ? 'Gimnasio Cerrado' : `Horario Especial: ${feriadoActivo.horario_especial || 'Ver turnos'}`}
+                  {esEntradaLibre(feriadoActivo) ? 'Entrada libre, sin turnos' : feriadoActivo.cerrado ? 'Gimnasio Cerrado' : `Horario Especial: ${feriadoActivo.horario_especial || 'Ver turnos'}`}
                 </span>
               </div>
               <p className="text-[11px] mt-1 leading-relaxed opacity-90">
-                {feriadoActivo.cerrado 
+                {esEntradaLibre(feriadoActivo)
+                  ? `${textoEntradaLibre(feriadoActivo)}: viene quien quiera, no hace falta reservar. Las clases de ese día no se dictan y tu cupo vuelve a tu saldo del mes para usarlo otro día.`
+                  : feriadoActivo.cerrado 
                   ? 'El gimnasio permanecerá cerrado durante este feriado. No se dictan clases y tu cupo queda libre para recuperar otro día.' 
                   : `Horario especial programado: ${feriadoActivo.horario_especial || 'Consulte turnos habilitados'}. Los turnos marcados como habilitados abren normalmente y podés reservar tu lugar; los restantes quedan cerrados y liberan tu cupo.`}
               </p>
@@ -558,7 +564,7 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                                       className="block w-full py-1.5 px-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[9px] sm:text-[10px] font-bold text-center"
                                       title={statusFeriado.motivo || 'Cerrado por feriado'}
                                     >
-                                      {statusFeriado.feriado?.cerrado ? 'Cerrado por Feriado' : 'No Abre en Feriado'}
+                                      {statusFeriado.entradaLibre ? 'Sin turnos · Entrada libre' : statusFeriado.feriado?.cerrado ? 'Cerrado por Feriado' : 'No Abre en Feriado'}
                                     </span>
                                   );
                                 }

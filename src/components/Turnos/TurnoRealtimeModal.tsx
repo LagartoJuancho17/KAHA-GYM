@@ -530,13 +530,17 @@ export const TurnoRealtimeModal: React.FC<TurnoRealtimeModalProps> = ({ selected
                   <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider ${
                     statusFeriado.cerrado ? 'bg-rose-200 text-rose-900' : 'bg-emerald-100 text-emerald-900 border border-emerald-300'
                   }`}>
-                    {statusFeriado.cerrado 
+                    {statusFeriado.entradaLibre
+                      ? 'Sin turnos · Entrada libre'
+                      : statusFeriado.cerrado 
                       ? (feriadoDia?.cerrado ? 'Gimnasio Cerrado' : 'Turno No Habilitado') 
                       : 'Turno Habilitado (Horario Especial)'}
                   </span>
                 </div>
                 <p className="text-[11px] mt-0.5 leading-snug opacity-90">
-                  {statusFeriado.cerrado 
+                  {statusFeriado.entradaLibre
+                    ? `Hoy no hay turnos: ${(statusFeriado.motivo || '').replace('Ese día no hay turnos: ', '').replace(/\.$/, '')}. No se computa asistencia ni faltas de este turno.`
+                    : statusFeriado.cerrado 
                     ? (feriadoDia?.cerrado 
                         ? 'El gimnasio permanece completamente cerrado durante todo el día. No se computa asistencia ni faltas.' 
                         : `Este turno de las ${turnoHora} hs no se dicta hoy. Rige cronograma especial: ${feriadoDia?.horario_especial || 'Consulte turnos habilitados'}.`) 

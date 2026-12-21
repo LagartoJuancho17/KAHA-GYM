@@ -1,7 +1,10 @@
 // src/lib/feriados.ts
 // Gestión de feriados nacionales y días no laborables para KAHA GYM (Argentina)
 
-export type TipoFeriado = 'INAMOVIBLE' | 'TRASLADABLE' | 'PUENTE' | 'GIMNASIO';
+// ENTRADA_LIBRE: el gimnasio abre en una franja horaria pero SIN turnos (va el que quiere).
+// Todos los turnos de ese día quedan cerrados y su cupo vuelve al socio, igual que en un cierre.
+// Se guarda con `cerrado: true` para que versiones viejas de la app también cierren los turnos.
+export type TipoFeriado = 'INAMOVIBLE' | 'TRASLADABLE' | 'PUENTE' | 'GIMNASIO' | 'ENTRADA_LIBRE';
 
 export interface Feriado {
   id: string;
@@ -125,6 +128,35 @@ export function generarFeriadosNacionales(anio: number = 2026): Omit<Feriado, 'i
 }
 
 /**
+ * True si el día abre con entrada libre y sin turnos (ej: 24 y 31 de diciembre, 9 a 11 hs).
+ */
+export function esEntradaLibre(f?: Partial<Feriado> | null): boolean {
+  return Boolean(f && f.tipo === 'ENTRADA_LIBRE');
+}
+
+/**
+ * Franja de apertura de un día de entrada libre ("09:00" a "11:00").
+ * Usa hora_desde/hora_hasta y, si faltan, intenta leer el texto de horario_especial.
+ */
+export function franjaEntradaLibre(f?: Partial<Feriado> | null): { desde: string; hasta: string } | null {
+  if (!esEntradaLibre(f)) return null;
+  const desde = (f?.hora_desde || '').trim().substring(0, 5);
+  const hasta = (f?.hora_hasta || '').trim().substring(0, 5);
+  if (/^\d{2}:\d{2}$/.test(desde) && /^\d{2}:\d{2}$/.test(hasta)) return { desde, hasta };
+  return extraerRangoHorarioTexto(f?.horario_especial);
+}
+
+/**
+ * Texto corto para mostrar a socios y admin: "Entrada libre de 09:00 a 11:00 hs, sin turnos".
+ */
+export function textoEntradaLibre(f?: Partial<Feriado> | null): string {
+  const franja = franjaEntradaLibre(f);
+  return franja
+    ? `Entrada libre de ${franja.desde} a ${franja.hasta} hs, sin turnos`
+    : 'Entrada libre, sin turnos';
+}
+
+/**
  * Verifica si una fecha puntual ('YYYY-MM-DD') coincide con un feriado activo.
  */
 export function esFeriado(fecha: string, feriados: Feriado[] = []): Feriado | undefined {
@@ -141,6 +173,7 @@ export interface EstadoTurnoFeriado {
   feriado?: Feriado;
   motivo?: string;
   esHorarioEspecial?: boolean; // true = es feriado pero este turno SÍ está habilitado
+  entradaLibre?: boolean; // true = el gimnasio abre sin turnos (entrada libre); ningún turno se dicta
 }
 
 /**
@@ -197,6 +230,18 @@ export function estadoTurnoFeriado(
   const f = esFeriado(fecha, feriados);
   if (!f) {
     return { esFeriado: false, cerrado: false };
+  }
+
+  // 0. Entrada libre sin turnos: ningún turno se dicta, aunque el gimnasio abra una franja
+  if (esEntradaLibre(f)) {
+    return {
+      esFeriado: true,
+      cerrado: true,
+      feriado: f,
+      motivo: `Ese día no hay turnos: ${textoEntradaLibre(f)}.`,
+      esHorarioEspecial: false,
+      entradaLibre: true
+    };
   }
 
   // 1. Cierre completo de todo el día
@@ -312,7 +357,7 @@ export function estaTurnoCerradoPorFeriado(
  */
 export function estaCerradoPorFeriado(fecha: string, feriados: Feriado[] = []): boolean {
   const f = esFeriado(fecha, feriados);
-  return Boolean(f && f.cerrado);
+  return Boolean(f && f.cerrado && !esEntradaLibre(f));
 }
 
 /**
@@ -372,7 +417,13 @@ export function generarNovedadDeFeriado(feriado: Feriado, publicadoPor: string =
 } {
   const fechaTexto = formatearFechaFeriado(feriado.fecha);
   let estadoTexto = '';
-  if (feriado.cerrado) {
+  if (esEntradaLibre(feriado)) {
+    const franja = franjaEntradaLibre(feriado);
+    estadoTexto = franja
+      ? `el gimnasio abrirá de ${franja.desde} a ${franja.hasta} hs con ENTRADA LIBRE: no hay turnos, viene quien quiera.`
+      : 'el gimnasio abrirá con ENTRADA LIBRE: no hay turnos, viene quien quiera.';
+    estadoTexto += '\n\nLas clases de ese día no se dictan y el cupo de tu turno vuelve a tu saldo del mes para usarlo otro día.';
+  } else if (feriado.cerrado) {
     estadoTexto = 'el gimnasio permanecerá CERRADO todo el día y no se dictarán clases.';
   } else {
     const detalleTurnos = Array.isArray(feriado.horas_habilitadas) && feriado.horas_habilitadas.length > 0
@@ -433,6 +484,42 @@ export function contarClasesFijasCerradasPorFeriado(params: {
   return cerradas;
 }
 
+/** Hora "HH:mm" de un id local de turno tipo "JUEVES-09:30". */
+function horaDeTurnoLocal(turnoId: string): string {
+  return (String(turnoId || '').split('-')[1] || '').trim().substring(0, 5);
+}
+
+/**
+ * True si una reserva individual (turno suelto) cae en un turno que no se dicta por feriado.
+ * Esas reservas no consumen cupo del mes: el cupo vuelve al socio.
+ */
+export function reservaCerradaPorFeriado(
+  reserva: { turno_id: string; fecha: string },
+  feriados: Feriado[] = []
+): boolean {
+  if (!reserva?.fecha || !reserva?.turno_id) return false;
+  const hora = horaDeTurnoLocal(reserva.turno_id);
+  if (!hora) return false;
+  return estadoTurnoFeriado(reserva.fecha, hora, feriados).cerrado;
+}
+
+/**
+ * True si un recupero ya agendado cae en un turno que no se dicta por feriado.
+ * Esos recuperos vuelven a quedar "pendientes de reprogramar" para el socio.
+ */
+export function recuperoCerradoPorFeriado(
+  recupero: { turno_recupero_id: string; fecha_recupero: string; estado: string },
+  feriados: Feriado[] = []
+): boolean {
+  if (!recupero || recupero.estado !== 'PENDIENTE') return false;
+  if (!recupero.fecha_recupero || !recupero.turno_recupero_id || recupero.turno_recupero_id === 'PENDIENTE_DEFINICION') {
+    return false;
+  }
+  const hora = horaDeTurnoLocal(recupero.turno_recupero_id);
+  if (!hora) return false;
+  return estadoTurnoFeriado(recupero.fecha_recupero, hora, feriados).cerrado;
+}
+
 export interface AuditLogFeriadoInput {
   id?: string;
   accion: string;
@@ -451,7 +538,10 @@ function normalizarObjetoFeriado(raw: any, fallbackId: string, fallbackCreadoAt:
   const nombre = typeof raw?.nombre === 'string' ? raw.nombre.trim() : '';
   if (!fecha || !nombre) return null;
 
-  const cerrado = raw.cerrado !== false;
+  const entradaLibre = raw.tipo === 'ENTRADA_LIBRE';
+  // Entrada libre siempre se guarda como cerrado (sin turnos), pero conserva su franja horaria.
+  const cerrado = entradaLibre ? true : raw.cerrado !== false;
+  const conservaHorario = !cerrado || entradaLibre;
   const horasHabilitadas = cerrado ? [] : normalizarHorasHabilitadas(raw.horas_habilitadas);
   return {
     id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim() : fallbackId,
@@ -459,10 +549,10 @@ function normalizarObjetoFeriado(raw: any, fallbackId: string, fallbackCreadoAt:
     nombre: fecha === '2026-11-20' ? 'Día de la Soberanía Nacional (Trasladado)' : nombre,
     tipo: (raw.tipo as TipoFeriado) || 'INAMOVIBLE',
     cerrado,
-    horario_especial: cerrado ? '' : (typeof raw.horario_especial === 'string' ? raw.horario_especial.trim() : ''),
+    horario_especial: conservaHorario ? (typeof raw.horario_especial === 'string' ? raw.horario_especial.trim() : '') : '',
     horas_habilitadas: horasHabilitadas,
-    hora_desde: cerrado ? '' : (typeof raw.hora_desde === 'string' ? raw.hora_desde.trim() : ''),
-    hora_hasta: cerrado ? '' : (typeof raw.hora_hasta === 'string' ? raw.hora_hasta.trim() : ''),
+    hora_desde: conservaHorario ? (typeof raw.hora_desde === 'string' ? raw.hora_desde.trim() : '') : '',
+    hora_hasta: conservaHorario ? (typeof raw.hora_hasta === 'string' ? raw.hora_hasta.trim() : '') : '',
     observaciones: typeof raw.observaciones === 'string' ? raw.observaciones.trim() : '',
     activo: raw.activo !== false,
     creado_at: typeof raw.creado_at === 'string' && raw.creado_at ? raw.creado_at : fallbackCreadoAt

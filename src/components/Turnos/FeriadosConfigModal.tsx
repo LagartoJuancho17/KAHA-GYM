@@ -7,7 +7,7 @@ import {
   X, Calendar, Plus, Trash2, Edit2, Megaphone, Check, AlertTriangle, 
   Sparkles, CalendarOff, Clock, Search, ArrowLeft
 } from 'lucide-react';
-import { formatearFechaFeriado, HORAS_GIMNASIO_ESTANDAR } from '../../lib/feriados';
+import { formatearFechaFeriado, HORAS_GIMNASIO_ESTANDAR, esEntradaLibre, textoEntradaLibre } from '../../lib/feriados';
 import { hoyArgentina } from '../../lib/fechas';
 
 interface FeriadosConfigModalProps {
@@ -120,6 +120,28 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
     setShowForm(true);
   };
 
+  // Modalidad del día: cerrado, horario especial con turnos, o entrada libre sin turnos (ej: 24 y 31 de diciembre)
+  const modalidad: 'CERRADO' | 'ESPECIAL' | 'LIBRE' =
+    formData.tipo === 'ENTRADA_LIBRE' ? 'LIBRE' : formData.cerrado ? 'CERRADO' : 'ESPECIAL';
+
+  const elegirModalidad = (m: 'CERRADO' | 'ESPECIAL' | 'LIBRE') => {
+    setFormData(prev => {
+      const tipoSinLibre: TipoFeriado = prev.tipo === 'ENTRADA_LIBRE' ? 'GIMNASIO' : prev.tipo;
+      if (m === 'LIBRE') {
+        return {
+          ...prev,
+          tipo: 'ENTRADA_LIBRE',
+          cerrado: true,
+          horas_habilitadas: [],
+          hora_desde: prev.hora_desde || '09:00',
+          hora_hasta: prev.hora_hasta || '11:00'
+        };
+      }
+      if (m === 'CERRADO') return { ...prev, tipo: tipoSinLibre, cerrado: true };
+      return { ...prev, tipo: tipoSinLibre, cerrado: false };
+    });
+  };
+
   // Toggle single hour in special schedule
   const toggleHoraHabilitada = (hora: string) => {
     setFormData(prev => {
@@ -209,6 +231,9 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
   const notificarSociosPorEmail = async (f: {
     fecha: string;
     nombre: string;
+    tipo?: TipoFeriado;
+    hora_desde?: string;
+    hora_hasta?: string;
     cerrado: boolean;
     horario_especial?: string;
     horas_habilitadas?: string[];
@@ -280,11 +305,21 @@ export const FeriadosConfigModal: React.FC<FeriadosConfigModalProps> = ({ isOpen
     }
 
     const listaHorasAbiertas = (f.horas_habilitadas || []).map(h => `${h} hs`).join(', ');
-    const detalleHorario = f.cerrado
+    const entradaLibre = esEntradaLibre(f);
+    const detalleHorario = entradaLibre
+      ? `${textoEntradaLibre(f)}. Viene quien quiera, no hace falta reservar.`
+      : f.cerrado
       ? 'El gimnasio permanecerá CERRADO durante toda la jornada.'
       : `El gimnasio abrirá con HORARIO ESPECIAL (${f.horario_especial || listaHorasAbiertas}). Turnos habilitados: ${listaHorasAbiertas || 'consultar en la app'}.`;
 
-    const mensajeHtml = f.cerrado
+    const mensajeHtml = entradaLibre
+      ? `Hola {nombre}!<br><br>
+Te contamos que el día <strong>${f.fecha}</strong> (<strong>${f.nombre}</strong>) no hay turnos.<br><br>
+<strong>Estado del Gimnasio:</strong> ${detalleHorario}<br><br>
+Tu turno de ese día no se dicta y el cupo vuelve a tu saldo del mes, así que podés usarlo cualquier otro día disponible desde la app.<br><br>
+¡Felices fiestas y buen entrenamiento!<br>
+— Equipo KAHA GYM`
+      : f.cerrado
       ? `Hola {nombre}!<br><br>
 Te informamos que el día <strong>${f.fecha}</strong> es feriado (<strong>${f.nombre}</strong>).<br><br>
 <strong>Estado del Gimnasio:</strong> ${detalleHorario}<br><br>
@@ -334,18 +369,31 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
       return;
     }
 
+    const esLibre = formData.tipo === 'ENTRADA_LIBRE';
+    if (esLibre) {
+      const desde = formData.hora_desde.trim().substring(0, 5);
+      const hasta = formData.hora_hasta.trim().substring(0, 5);
+      if (!/^\d{2}:\d{2}$/.test(desde) || !/^\d{2}:\d{2}$/.test(hasta) || desde >= hasta) {
+        setFormError('En Entrada libre indicá desde y hasta qué hora abre el gimnasio (ej: 09:00 a 11:00).');
+        return;
+      }
+    }
+
     // Validation for special schedule: exigir al menos 1 turno seleccionado para evitar abrir todo el día por error
-    if (!formData.cerrado && formData.horas_habilitadas.length === 0) {
+    if (!esLibre && !formData.cerrado && formData.horas_habilitadas.length === 0) {
       setFormError('En Horario Especial debés seleccionar al menos un turno habilitado (o usar una plantilla rápida como "Solo Mañana").');
       return;
     }
 
-    const horasFinales = formData.cerrado
+    const cerradoFinal = esLibre || formData.cerrado;
+    const horasFinales = cerradoFinal
       ? []
       : [...formData.horas_habilitadas].sort();
-    const horarioEspecialFinal = formData.cerrado
-      ? ''
-      : (formData.horario_especial.trim() || `${horasFinales[0]} a ${horasFinales[horasFinales.length - 1]} hs (${horasFinales.length} turnos)`);
+    const horarioEspecialFinal = esLibre
+      ? `${formData.hora_desde.trim().substring(0, 5)} a ${formData.hora_hasta.trim().substring(0, 5)} hs, entrada libre sin turnos`
+      : cerradoFinal
+        ? ''
+        : (formData.horario_especial.trim() || `${horasFinales[0]} a ${horasFinales[horasFinales.length - 1]} hs (${horasFinales.length} turnos)`);
 
     setIsSubmitting(true);
     try {
@@ -353,11 +401,11 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
         fecha: formData.fecha,
         nombre: formData.nombre.trim(),
         tipo: formData.tipo,
-        cerrado: formData.cerrado,
+        cerrado: cerradoFinal,
         horario_especial: horarioEspecialFinal,
         horas_habilitadas: horasFinales,
-        hora_desde: formData.cerrado ? '' : formData.hora_desde,
-        hora_hasta: formData.cerrado ? '' : formData.hora_hasta,
+        hora_desde: esLibre || !cerradoFinal ? formData.hora_desde : '',
+        hora_hasta: esLibre || !cerradoFinal ? formData.hora_hasta : '',
         observaciones: formData.observaciones.trim(),
         activo: formData.activo
       };
@@ -526,6 +574,7 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                 <option value="TRASLADABLE">Trasladables</option>
                 <option value="PUENTE">Puente Turístico</option>
                 <option value="GIMNASIO">Propio del Gimnasio</option>
+                <option value="ENTRADA_LIBRE">Entrada libre sin turnos</option>
               </select>
 
               {/* Search Input */}
@@ -601,13 +650,21 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                       </label>
                       <select
                         value={formData.tipo}
-                        onChange={e => setFormData(prev => ({ ...prev, tipo: e.target.value as TipoFeriado }))}
+                        onChange={e => {
+                          const nuevoTipo = e.target.value as TipoFeriado;
+                          if (nuevoTipo === 'ENTRADA_LIBRE') {
+                            elegirModalidad('LIBRE');
+                          } else {
+                            setFormData(prev => ({ ...prev, tipo: nuevoTipo, cerrado: prev.tipo === 'ENTRADA_LIBRE' ? true : prev.cerrado }));
+                          }
+                        }}
                         className="w-full min-w-0 px-3 py-2.5 sm:py-2 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-indigo-500 shadow-2xs cursor-pointer"
                       >
                         <option value="INAMOVIBLE">Feriado Inamovible</option>
                         <option value="TRASLADABLE">Feriado Trasladable</option>
                         <option value="PUENTE">Feriado Puente Turístico</option>
                         <option value="GIMNASIO">Propio del Gimnasio / Cierre Extraordinario</option>
+                        <option value="ENTRADA_LIBRE">Entrada libre sin turnos (ej: 24 y 31 de diciembre)</option>
                       </select>
                     </div>
                   </div>
@@ -631,17 +688,17 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                     <span className="block text-[11px] font-bold text-slate-800">
                       Modalidad de Atención en este Feriado
                     </span>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <label className={`flex items-start gap-2.5 p-3 sm:p-2.5 rounded-xl border cursor-pointer transition-all ${
-                        formData.cerrado
+                        modalidad === 'CERRADO'
                           ? 'bg-rose-50 border-rose-300 text-rose-950 font-bold shadow-2xs ring-1 ring-rose-400/30'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}>
                         <input
                           type="radio"
                           name="cerrado_toggle"
-                          checked={formData.cerrado}
-                          onChange={() => setFormData(prev => ({ ...prev, cerrado: true }))}
+                          checked={modalidad === 'CERRADO'}
+                          onChange={() => elegirModalidad('CERRADO')}
                           className="mt-0.5 text-rose-600 focus:ring-rose-500 shrink-0"
                         />
                         <div className="min-w-0">
@@ -653,15 +710,15 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                       </label>
 
                       <label className={`flex items-start gap-2.5 p-3 sm:p-2.5 rounded-xl border cursor-pointer transition-all ${
-                        !formData.cerrado
+                        modalidad === 'ESPECIAL'
                           ? 'bg-amber-50 border-amber-300 text-amber-950 font-bold shadow-2xs ring-1 ring-amber-400/30'
                           : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                       }`}>
                         <input
                           type="radio"
                           name="cerrado_toggle"
-                          checked={!formData.cerrado}
-                          onChange={() => setFormData(prev => ({ ...prev, cerrado: false }))}
+                          checked={modalidad === 'ESPECIAL'}
+                          onChange={() => elegirModalidad('ESPECIAL')}
                           className="mt-0.5 text-amber-600 focus:ring-amber-500 shrink-0"
                         />
                         <div className="min-w-0">
@@ -671,10 +728,54 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                           </span>
                         </div>
                       </label>
+
+                      <label className={`flex items-start gap-2.5 p-3 sm:p-2.5 rounded-xl border cursor-pointer transition-all ${
+                        modalidad === 'LIBRE'
+                          ? 'bg-emerald-50 border-emerald-300 text-emerald-950 font-bold shadow-2xs ring-1 ring-emerald-400/30'
+                          : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                      }`}>
+                        <input
+                          type="radio"
+                          name="cerrado_toggle"
+                          checked={modalidad === 'LIBRE'}
+                          onChange={() => elegirModalidad('LIBRE')}
+                          className="mt-0.5 text-emerald-600 focus:ring-emerald-500 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-emerald-900">🚪 Entrada libre, sin turnos</span>
+                          <span className="block text-[11px] sm:text-[10px] text-slate-500 font-normal mt-0.5">
+                            Abre una franja horaria y va el que quiere. No se dicta ningún turno y el cupo vuelve a los socios.
+                          </span>
+                        </div>
+                      </label>
                     </div>
 
+                    {/* FRANJA DE ENTRADA LIBRE */}
+                    {modalidad === 'LIBRE' && (
+                      <div className="pt-3 border-t border-slate-100 grid grid-cols-2 gap-2.5 animate-fade-in">
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Abre desde</label>
+                          <input
+                            type="time"
+                            value={formData.hora_desde}
+                            onChange={e => setFormData(prev => ({ ...prev, hora_desde: e.target.value }))}
+                            className="w-full px-3 py-2.5 sm:py-2 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-500 shadow-2xs"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 mb-1">Hasta</label>
+                          <input
+                            type="time"
+                            value={formData.hora_hasta}
+                            onChange={e => setFormData(prev => ({ ...prev, hora_hasta: e.target.value }))}
+                            className="w-full px-3 py-2.5 sm:py-2 bg-white border border-slate-200 rounded-xl text-sm sm:text-xs text-slate-800 outline-none focus:border-emerald-500 shadow-2xs"
+                          />
+                        </div>
+                      </div>
+                    )}
+
                     {/* SELECTOR DE TURNOS HABILITADOS (CUANDO NO ESTÁ CERRADO) */}
-                    {!formData.cerrado && (
+                    {modalidad === 'ESPECIAL' && (
                       <div className="pt-3 border-t border-slate-100 space-y-3 animate-fade-in">
                         {/* Presets Rápidos */}
                         <div>
@@ -869,6 +970,7 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                     else if (f.tipo === 'TRASLADABLE') tipoBadge = 'bg-purple-50 text-purple-700 border-purple-200';
                     else if (f.tipo === 'PUENTE') tipoBadge = 'bg-teal-50 text-teal-700 border-teal-200';
                     else if (f.tipo === 'GIMNASIO') tipoBadge = 'bg-amber-50 text-amber-700 border-amber-200';
+                    else if (f.tipo === 'ENTRADA_LIBRE') tipoBadge = 'bg-emerald-50 text-emerald-700 border-emerald-200';
 
                     const turnosHabilitados = Array.isArray(f.horas_habilitadas) ? f.horas_habilitadas : [];
 
@@ -887,7 +989,7 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
                           {/* Top Badges */}
                           <div className="flex items-center justify-between gap-2 mb-2">
                             <span className={`px-2 py-0.5 rounded-full text-[9px] font-bold border uppercase tracking-wider ${tipoBadge}`}>
-                              {f.tipo || 'INAMOVIBLE'}
+                              {f.tipo === 'ENTRADA_LIBRE' ? 'ENTRADA LIBRE' : (f.tipo || 'INAMOVIBLE')}
                             </span>
 
                             <div className="flex items-center gap-1.5">
@@ -930,7 +1032,12 @@ Tu turno habitual queda fuera del horario especial de ese día, por lo que tu cu
 
                           {/* Gym Status Indicator */}
                           <div className="mt-3 space-y-1.5">
-                            {f.cerrado ? (
+                            {esEntradaLibre(f) ? (
+                              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-[10.5px] font-bold">
+                                <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>{textoEntradaLibre(f)}</span>
+                              </div>
+                            ) : f.cerrado ? (
                               <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[10.5px] font-bold">
                                 <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0" />
                                 <span>Gimnasio CERRADO (Sin clases)</span>

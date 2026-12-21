@@ -6598,7 +6598,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         if (yaExiste) {
           return { success: false, message: `Ya existe un feriado activo configurado para la fecha ${nuevo.fecha}. Podés editarlo desde la lista.` };
         }
-        const cerrado = nuevo.cerrado !== false;
+        // Entrada libre (sin turnos): se guarda cerrado para los turnos, pero conserva su franja horaria.
+        const entradaLibre = nuevo.tipo === 'ENTRADA_LIBRE';
+        const cerrado = entradaLibre || nuevo.cerrado !== false;
+        const conservaHorario = !cerrado || entradaLibre;
         const horasNorm = cerrado ? [] : normalizarHorasHabilitadas(nuevo.horas_habilitadas);
         const feriadoCompleto: Feriado = {
           ...nuevo,
@@ -6608,10 +6611,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           tipo: nuevo.tipo || 'GIMNASIO',
           activo: nuevo.activo !== false,
           cerrado,
-          horario_especial: cerrado ? '' : (nuevo.horario_especial || '').trim(),
+          horario_especial: conservaHorario ? (nuevo.horario_especial || '').trim() : '',
           horas_habilitadas: horasNorm,
-          hora_desde: cerrado ? '' : (nuevo.hora_desde || '').trim(),
-          hora_hasta: cerrado ? '' : (nuevo.hora_hasta || '').trim(),
+          hora_desde: conservaHorario ? (nuevo.hora_desde || '').trim() : '',
+          hora_hasta: conservaHorario ? (nuevo.hora_hasta || '').trim() : '',
           observaciones: (nuevo.observaciones || '').trim(),
           creado_at: new Date().toISOString()
         };
@@ -6655,7 +6658,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return { success: false, message: `Ya existe otro feriado activo configurado para la fecha ${fechaFinal}.` };
         }
 
-        const cerradoFinal = updates.cerrado !== undefined ? updates.cerrado : target.cerrado;
+        const tipoFinal = updates.tipo !== undefined ? updates.tipo : target.tipo;
+        const entradaLibreFinal = tipoFinal === 'ENTRADA_LIBRE';
+        const cerradoFinal = entradaLibreFinal || (updates.cerrado !== undefined ? updates.cerrado : target.cerrado);
+        const conservaHorarioFinal = !cerradoFinal || entradaLibreFinal;
         const horasRaw = updates.horas_habilitadas !== undefined ? updates.horas_habilitadas : target.horas_habilitadas;
         const feriadoActualizado: Feriado = {
           ...target,
@@ -6664,10 +6670,11 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           nombre: (updates.nombre ?? target.nombre).trim(),
           cerrado: cerradoFinal,
           activo: activoFinal,
-          horario_especial: cerradoFinal ? '' : ((updates.horario_especial ?? target.horario_especial) || '').trim(),
+          tipo: tipoFinal,
+          horario_especial: conservaHorarioFinal ? ((updates.horario_especial ?? target.horario_especial) || '').trim() : '',
           horas_habilitadas: cerradoFinal ? [] : normalizarHorasHabilitadas(horasRaw),
-          hora_desde: cerradoFinal ? '' : ((updates.hora_desde ?? target.hora_desde) || '').trim(),
-          hora_hasta: cerradoFinal ? '' : ((updates.hora_hasta ?? target.hora_hasta) || '').trim(),
+          hora_desde: conservaHorarioFinal ? ((updates.hora_desde ?? target.hora_desde) || '').trim() : '',
+          hora_hasta: conservaHorarioFinal ? ((updates.hora_hasta ?? target.hora_hasta) || '').trim() : '',
           observaciones: ((updates.observaciones ?? target.observaciones) || '').trim()
         };
 

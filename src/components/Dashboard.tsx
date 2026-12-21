@@ -602,7 +602,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <span>🎄</span>
                     <strong className="truncate max-w-[150px]">{f.nombre}</strong>
                     <span className="text-white/85 font-mono text-[9.5px]">({f.fecha.slice(5).replace('-', '/')})</span>
-                    {f.cerrado ? (
+                    {f.tipo === 'ENTRADA_LIBRE' ? (
+                      <span className="text-[8.5px] text-emerald-100 font-bold">(Libre {(f.hora_desde || '').slice(0, 5)}–{(f.hora_hasta || '').slice(0, 5)})</span>
+                    ) : f.cerrado ? (
                       <span className="text-[8.5px] text-red-100 font-bold">(Cerrado)</span>
                     ) : (
                       <span className="text-[8.5px] text-emerald-100 font-bold">(Esp.)</span>

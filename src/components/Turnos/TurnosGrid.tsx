@@ -21,7 +21,7 @@ import { History, Crown, Download, CalendarOff, UserCheck } from 'lucide-react';
 import { hoyArgentina, semanaOffsetInicial, etiquetaSemanaRelativa } from '../../lib/fechas';
 import { esperaDelTurno } from '../../lib/listaEspera';
 import { estaSuspendido } from '../../lib/ocupacion';
-import { esFeriado, estaCerradoPorFeriado, estadoTurnoFeriado } from '../../lib/feriados';
+import { esFeriado, estaCerradoPorFeriado, estadoTurnoFeriado, esEntradaLibre, textoEntradaLibre } from '../../lib/feriados';
 
 export const TurnosGrid: React.FC = () => {
   const { 
@@ -649,9 +649,9 @@ export const TurnosGrid: React.FC = () => {
                                     ? 'bg-rose-500/20 text-rose-300 border-rose-500/40' 
                                     : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
                                 }`}
-                                title={`Feriado: ${feriadoDia.nombre}${feriadoDia.cerrado ? ' (Gimnasio Cerrado)' : ` (Horario Especial: ${feriadoDia.horario_especial})`}`}
+                                title={`Feriado: ${feriadoDia.nombre}${esEntradaLibre(feriadoDia) ? ` (${textoEntradaLibre(feriadoDia)})` : feriadoDia.cerrado ? ' (Gimnasio Cerrado)' : ` (Horario Especial: ${feriadoDia.horario_especial})`}`}
                               >
-                                🎉 {feriadoDia.nombre}
+                                🎉 {feriadoDia.nombre}{esEntradaLibre(feriadoDia) ? ' · Entrada libre' : ''}
                               </span>
                             )}
                           </div>
@@ -736,7 +736,7 @@ export const TurnosGrid: React.FC = () => {
                             <div className="flex flex-col items-center justify-center gap-0.5">
                               {statusFeriado.esFeriado && statusFeriado.cerrado && (
                                 <span className="text-[7.5px] font-extrabold px-1.5 py-0.2 rounded bg-rose-200/80 text-rose-900 uppercase tracking-wider mb-0.5">
-                                  {feriadoDia?.cerrado ? 'Cerrado Feriado' : 'No Abre Hoy'}
+                                  {statusFeriado.entradaLibre ? 'Sin turnos · Libre' : feriadoDia?.cerrado ? 'Cerrado Feriado' : 'No Abre Hoy'}
                                 </span>
                               )}
                               {statusFeriado.esFeriado && !statusFeriado.cerrado && (

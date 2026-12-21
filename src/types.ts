@@ -221,7 +221,7 @@ export interface ToastMessage {
   message: string;
 }
 
-export type TipoFeriado = 'INAMOVIBLE' | 'TRASLADABLE' | 'PUENTE' | 'GIMNASIO';
+export type TipoFeriado = 'INAMOVIBLE' | 'TRASLADABLE' | 'PUENTE' | 'GIMNASIO' | 'ENTRADA_LIBRE';
 
 export interface Feriado {
   id: string;

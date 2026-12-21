@@ -5,7 +5,7 @@ import { Cliente } from '../../types';
 import { CalendarDays, Plus, Calendar, X, Clock, CalendarClock, Info, Phone, ExternalLink, Check, User, RefreshCw } from 'lucide-react';
 import { balanceDelMes } from '../../lib/cuposMensuales';
 import { hoyArgentina } from '../../lib/fechas';
-import { esFeriado, estadoTurnoFeriado, contarClasesFijasCerradasPorFeriado } from '../../lib/feriados';
+import { esFeriado, estadoTurnoFeriado, contarClasesFijasCerradasPorFeriado, reservaCerradaPorFeriado, recuperoCerradoPorFeriado, textoEntradaLibre } from '../../lib/feriados';
 
 interface SocioReservasProps {
   socio: Cliente;
@@ -103,9 +103,11 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
     return fixedDaysCount * 4;
   }, [fixedDaysCount]);
 
+  // Las reservas sueltas en turnos que no se dictan por feriado (ej: 24 y 31 de diciembre,
+  // entrada libre sin turnos) no consumen cupo: el cupo vuelve al socio.
   const activeIndividualReservations = useMemo(() => {
-    return (socio.reservas_individuales || []).filter(r => isDateInCurrentMonth(r.fecha));
-  }, [socio, currentCalendarMonth]);
+    return (socio.reservas_individuales || []).filter(r => isDateInCurrentMonth(r.fecha) && !reservaCerradaPorFeriado(r, feriados));
+  }, [socio, currentCalendarMonth, feriados]);
 
   const suspendedClassesThisMonth = useMemo(() => {
     return (socio.clases_suspendidas || []).filter(s => isDateInCurrentMonth(s.fecha));
@@ -245,12 +247,14 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
   }, [turnos, socio.id]);
 
   const pendingRecuperos = useMemo(() => {
+    // También vuelven a la lista los recuperos que estaban agendados en un turno
+    // que después quedó cerrado por feriado, para que el socio los reprograme.
     return (recuperos || []).filter(
-      r => r.cliente_id === socio.id && 
-           r.turno_recupero_id === 'PENDIENTE_DEFINICION' && 
-           r.estado === 'PENDIENTE'
+      r => r.cliente_id === socio.id &&
+           r.estado === 'PENDIENTE' &&
+           (r.turno_recupero_id === 'PENDIENTE_DEFINICION' || recuperoCerradoPorFeriado(r, feriados))
     );
-  }, [recuperos, socio]);
+  }, [recuperos, socio, feriados]);
 
   const handleConfirmCanje = (recuperoId: string) => {
     if (!canjeTurnoId || !canjeFecha) {
@@ -448,7 +452,9 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                           }`}
                           title={`Feriado: ${statusFeriado.feriado?.nombre} - ${statusFeriado.cerrado ? 'Turno cerrado' : 'Turno habilitado'}`}
                         >
-                          {statusFeriado.cerrado 
+                          {statusFeriado.entradaLibre
+                            ? `🚪 ${statusFeriado.feriado?.nombre}: ${textoEntradaLibre(statusFeriado.feriado)}`
+                            : statusFeriado.cerrado 
                             ? `🛑 Feriado: ${statusFeriado.feriado?.nombre} (No se dicta)` 
                             : `⚡ Feriado: ${statusFeriado.feriado?.nombre} (Horario Especial)`}
                         </span>
@@ -460,7 +466,9 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                             ? 'bg-slate-200 text-slate-800 border-slate-300'
                             : 'bg-emerald-100 text-emerald-900 border-emerald-300'
                       }`}>
-                        {cerradaPorFeriado
+                        {statusFeriado.entradaLibre
+                          ? 'SIN TURNOS · ENTRADA LIBRE'
+                          : cerradaPorFeriado
                           ? 'CERRADO FERIADO'
                           : sesion.isSuspended
                             ? 'SUSPENDIDA'
@@ -470,7 +478,13 @@ export const SocioReservas: React.FC<SocioReservasProps> = ({
                       </span>
                     </div>
 
-                    {cerradaPorFeriado && sesion.tipo === 'FIJO' ? (
+                    {cerradaPorFeriado && sesion.tipo !== 'FIJO' ? (
+                      <div className="pt-2 border-t border-rose-200/80 text-center">
+                        <span className="text-[8.5px] font-bold text-rose-700 block leading-tight">
+                          No se dicta · cupo devuelto
+                        </span>
+                      </div>
+                    ) : cerradaPorFeriado && sesion.tipo === 'FIJO' ? (
                       <div className="pt-2 border-t border-rose-200/80 text-center">
                         <span className="text-[8.5px] font-bold text-rose-700 block leading-tight">
                           No se dicta · cupo liberado
