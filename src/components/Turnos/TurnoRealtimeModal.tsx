@@ -59,13 +59,21 @@ export const TurnoRealtimeModal: React.FC<TurnoRealtimeModalProps> = ({ selected
   const [showEmailModal, setShowEmailModal] = useState(false);
   // Estado para el modal de Control de Presentes
   const [showPresentesModal, setShowPresentesModal] = useState(false);
+  // Lock para evitar doble click mientras se promueve a un socio
+  const [promotingClienteId, setPromotingClienteId] = useState<string | null>(null);
 
   const autoPromoteTriggeredRef = useRef<string>('');
+  const sincronizarEsperaRef = useRef(sincronizarEsperaTurno);
+  sincronizarEsperaRef.current = sincronizarEsperaTurno;
+  const procesarPromocionRef = useRef(procesarPromocionListaEspera);
+  procesarPromocionRef.current = procesarPromocionListaEspera;
 
-  // Sincronizar lista de espera desde Supabase para asegurar datos frescos
+  // Sincronizar lista de espera desde Supabase UNA sola vez al abrir o cambiar de turno/fecha
+  // (antes incluir sincronizarEsperaTurno en deps disparaba un bucle infinito en cada render).
   useEffect(() => {
-    sincronizarEsperaTurno(selectedSlot.id, selectedSlot.date);
-  }, [selectedSlot.id, selectedSlot.date, sincronizarEsperaTurno]);
+    autoPromoteTriggeredRef.current = '';
+    sincronizarEsperaRef.current(selectedSlot.id, selectedSlot.date);
+  }, [selectedSlot.id, selectedSlot.date]);
 
 
 
@@ -120,17 +128,17 @@ export const TurnoRealtimeModal: React.FC<TurnoRealtimeModalProps> = ({ selected
       });
   }, [waitlistReservas, selectedSlot.id, selectedSlot.date, clientes, sociosPrioritarios, turnos]);
 
-  // Auto-promover por defecto si hay cupos disponibles y alumnos en lista de espera
+  // Auto-promover por defecto si hay cupos disponibles, el turno no cierra por feriado y hay alumnos esperando
   useEffect(() => {
-    if (!isFull && waitlistItems.length > 0) {
+    if (!isFull && !statusFeriado.cerrado && waitlistItems.length > 0 && !promotingClienteId) {
       const candidateIds = waitlistItems.map(w => w.clienteId).join(',');
-      const signature = `${selectedSlot.id}_${selectedSlot.date}_${candidateIds}_${rtData.total}`;
+      const signature = `${selectedSlot.id}_${selectedSlot.date}_${candidateIds}_${rtData.total}_${rtData.cupo}`;
       if (autoPromoteTriggeredRef.current !== signature) {
         autoPromoteTriggeredRef.current = signature;
-        procesarPromocionListaEspera(selectedSlot.id, selectedSlot.date);
+        procesarPromocionRef.current(selectedSlot.id, selectedSlot.date);
       }
     }
-  }, [isFull, waitlistItems, selectedSlot.id, selectedSlot.date, rtData.total, procesarPromocionListaEspera]);
+  }, [isFull, statusFeriado.cerrado, waitlistItems, selectedSlot.id, selectedSlot.date, rtData.total, rtData.cupo, promotingClienteId]);
   
   // Gestión de Profesor y Suplencias para este turno y fecha
   const novedadSuplencia = useMemo(() => {
@@ -768,22 +776,29 @@ export const TurnoRealtimeModal: React.FC<TurnoRealtimeModalProps> = ({ selected
 
                       <button
                         type="button"
+                        disabled={promotingClienteId !== null}
                         onClick={async () => {
+                          if (promotingClienteId) return;
+                          setPromotingClienteId(wl.clienteId);
                           setRealtimeError(null);
                           setRealtimeSuccess(null);
-                          const res = await promoverDeListaEspera(wl.clienteId, selectedSlot.id, selectedSlot.date);
-                          if (res.success) {
-                            setRealtimeSuccess(`✅ ¡${wl.nombre} promovido a la clase exitosamente!`);
-                          } else {
-                            setRealtimeError(res.message);
+                          try {
+                            const res = await promoverDeListaEspera(wl.clienteId, selectedSlot.id, selectedSlot.date);
+                            if (res.success) {
+                              setRealtimeSuccess(`✅ ¡${wl.nombre} promovido a la clase exitosamente!`);
+                              setTimeout(() => setRealtimeSuccess(null), 4000);
+                            } else {
+                              setRealtimeError(res.message);
+                            }
+                          } finally {
+                            setPromotingClienteId(null);
                           }
-                          setTimeout(() => setRealtimeSuccess(null), 4000);
                         }}
-                        className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-[10.5px] shadow-xs cursor-pointer border-none transition-all"
+                        className="flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-50 disabled:cursor-wait text-white font-bold text-[10.5px] shadow-xs cursor-pointer border-none transition-all"
                         title="Subir a la clase inmediatamente"
                       >
                         <UserCheck className="w-3.5 h-3.5" />
-                        <span>Promover</span>
+                        <span>{promotingClienteId === wl.clienteId ? 'Promoviendo...' : 'Promover'}</span>
                       </button>
 
                       <button

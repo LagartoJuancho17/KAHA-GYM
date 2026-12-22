@@ -233,6 +233,8 @@ export const TurnosGrid: React.FC = () => {
   // Recolecta todos los turnos visibles con cupo libre y alumnos esperando y los
   // resuelve en UNA SOLA llamada por lote (sin pisar estado entre turnos).
   const autoPromoteGridRef = useRef<Set<string>>(new Set());
+  const procesarPromocionLoteRef = useRef(procesarPromocionLote);
+  procesarPromocionLoteRef.current = procesarPromocionLote;
 
   useEffect(() => {
     if (subTab !== 'TIEMPO_REAL') return;
@@ -257,7 +259,7 @@ export const TurnosGrid: React.FC = () => {
         const rt = getCellRealtimeData(idTurno, fechaStr);
         if (rt.turno && rt.cupo > 0 && rt.total < rt.cupo && rt.waitlist.length > 0) {
           const candidateIds = rt.waitlist.map(w => w.cliente_id).join(',');
-          const signature = `${idTurno}_${fechaStr}_${candidateIds}_${rt.total}`;
+          const signature = `${idTurno}_${fechaStr}_${candidateIds}_${rt.total}_${rt.cupo}`;
           if (!autoPromoteGridRef.current.has(signature)) {
             autoPromoteGridRef.current.add(signature);
             slotsConVacante.push({ turnoId: idTurno, fecha: fechaStr });
@@ -267,9 +269,9 @@ export const TurnosGrid: React.FC = () => {
     }
 
     if (slotsConVacante.length > 0) {
-      procesarPromocionLote(slotsConVacante);
+      procesarPromocionLoteRef.current(slotsConVacante);
     }
-  }, [subTab, weekDates, turnos, clientes, recuperos, waitlistReservas, sociosPrioritarios, feriados, procesarPromocionLote]);
+  }, [subTab, weekDates, turnos, clientes, recuperos, waitlistReservas, sociosPrioritarios, feriados]);
 
   return (
     <div className="space-y-6 p-3 sm:p-6 max-w-7xl mx-auto overflow-x-hidden" id="turnos-schedulers-tab-panel">

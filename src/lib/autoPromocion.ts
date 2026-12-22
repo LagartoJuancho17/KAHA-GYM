@@ -221,6 +221,7 @@ export function promoverLoteListaEspera(params: {
 
       // Promover candidato de forma inmutable en el acumulador del lote
       seq += 1;
+      const esFijoDelTurno = (turno.asignados_ids || []).includes(cliente.id);
       const nuevaReserva: ReservaIndividual = {
         id: `res-auto-${baseTs}-${seq}-${Math.random().toString(36).slice(2, 6)}`,
         turno_id: turnoId,
@@ -228,9 +229,15 @@ export function promoverLoteListaEspera(params: {
         creado_at: nowIso
       };
 
+      const nuevasSuspensiones = (cliente.clases_suspendidas || []).filter(
+        s => !(s.turno_id === turnoId && s.fecha === fecha)
+      );
       const clienteActualizado: Cliente = {
         ...cliente,
-        reservas_individuales: [...(cliente.reservas_individuales || []), nuevaReserva]
+        reservas_individuales: esFijoDelTurno
+          ? (cliente.reservas_individuales || [])
+          : [...(cliente.reservas_individuales || []), nuevaReserva],
+        clases_suspendidas: nuevasSuspensiones
       };
       updatedClientes[idx!] = clienteActualizado;
       clientesModificadosIds.add(cliente.id);

@@ -528,6 +528,9 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     sociosPrioritarios,
     feriados
   };
+  // Epoch incremental de mutaciones locales de lista de espera: evita que una
+  // respuesta atrasada de sincronizarEsperaTurno pise una promoción o baja reciente.
+  const waitlistMutationEpochRef = useRef<number>(0);
   const [googleUser, setGoogleUser] = useState<{ email: string; name: string; picture?: string; role: RolUsuario } | null>(() => {
     const local = localStorage.getItem('gym_google_user');
     return local ? JSON.parse(local) : null;
@@ -4197,33 +4200,45 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
        * Falla en silencio a propósito: el estado local ya se actualizó, así que un
        * problema de red no debe romperle la acción al socio. Al recargar se reconcilia.
        */
-      const persistirEsperaEnSupabase = (
+      const persistirEsperaEnSupabase = async (
         accion: 'alta' | 'baja',
         clienteId: string,
         turnoId: string,
         fecha: string
-      ) => {
-        if (!supabase) return;
-        resolveTurnoUuid(turnoId).then((turnoUuid) => {
+      ): Promise<boolean> => {
+        if (!supabase) return true;
+        try {
+          const turnoUuid = await resolveTurnoUuid(turnoId);
           if (!turnoUuid) {
             console.warn(`Lista de espera: no se pudo resolver el UUID del turno ${turnoId}.`);
-            return;
+            return false;
           }
           if (accion === 'alta') {
-            supabase.from('lista_espera_reservas')
-              .upsert({ cliente_id: clienteId, turno_id: turnoUuid, fecha }, { onConflict: 'turno_id,cliente_id,fecha' })
-              .then(({ error }) => {
-                if (error) console.error('Error al guardar la lista de espera en Supabase:', error);
-              });
+            const { error } = await supabase
+              .from('lista_espera_reservas')
+              .upsert({ cliente_id: clienteId, turno_id: turnoUuid, fecha }, { onConflict: 'turno_id,cliente_id,fecha' });
+            if (error) {
+              console.error('Error al guardar la lista de espera en Supabase:', error);
+              return false;
+            }
+            return true;
           } else {
-            supabase.from('lista_espera_reservas')
+            const { error } = await supabase
+              .from('lista_espera_reservas')
               .delete()
-              .eq('cliente_id', clienteId).eq('turno_id', turnoUuid).eq('fecha', fecha)
-              .then(({ error }) => {
-                if (error) console.error('Error al borrar de la lista de espera en Supabase:', error);
-              });
+              .eq('cliente_id', clienteId)
+              .eq('turno_id', turnoUuid)
+              .eq('fecha', fecha);
+            if (error) {
+              console.error('Error al borrar de la lista de espera en Supabase:', error);
+              return false;
+            }
+            return true;
           }
-        });
+        } catch (err) {
+          console.error('Error de red al persistir lista de espera en Supabase:', err);
+          return false;
+        }
       };
 
       /**
@@ -4376,7 +4391,9 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           creado_at: new Date().toISOString()
         };
 
-        const updatedWl = [...waitlistReservas, nuevoEnEspera];
+        const updatedWl = [...latestStateRef.current.waitlistReservas, nuevoEnEspera];
+        waitlistMutationEpochRef.current += 1;
+        latestStateRef.current = { ...latestStateRef.current, waitlistReservas: updatedWl };
         setWaitlistReservas(updatedWl);
         localStorage.setItem('gym_waitlist_reservas', JSON.stringify(updatedWl));
 
@@ -4428,7 +4445,9 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const cliente = clientes.find(c => c.id === clienteId);
         if (!cliente) return { success: false, message: 'Cliente no encontrado.' };
 
-        const filtered = waitlistReservas.filter(w => !(w.cliente_id === clienteId && w.turno_id === turnoId && w.fecha === fecha));
+        const filtered = latestStateRef.current.waitlistReservas.filter(w => !(w.cliente_id === clienteId && w.turno_id === turnoId && w.fecha === fecha));
+        waitlistMutationEpochRef.current += 1;
+        latestStateRef.current = { ...latestStateRef.current, waitlistReservas: filtered };
         setWaitlistReservas(filtered);
         localStorage.setItem('gym_waitlist_reservas', JSON.stringify(filtered));
         persistirEsperaEnSupabase('baja', clienteId, turnoId, fecha);
@@ -4556,6 +4575,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         if (res.promovidos.length > 0) {
           // Actualizar ref sincrónicamente para evitar race conditions / dobles promociones en el mismo tick
+          waitlistMutationEpochRef.current += 1;
           latestStateRef.current = {
             ...snap,
             clientes: res.clientes,
@@ -4577,7 +4597,10 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               const promovido = res.clientes.find(c => c.id === cid);
               if (promovido) {
                 supabase.from('clientes')
-                  .update({ reservas_individuales: promovido.reservas_individuales || [] })
+                  .update({
+                    reservas_individuales: promovido.reservas_individuales || [],
+                    clases_suspendidas: promovido.clases_suspendidas || []
+                  })
                   .eq('id', cid)
                   .then(({ error }) => {
                     if (error) console.error('Error al persistir la reserva del socio promovido:', error);
@@ -4648,6 +4671,7 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const sincronizarEsperaTurno = async (turnoId: string, fecha: string): Promise<void> => {
         if (!supabase) return;
+        const epochInicio = waitlistMutationEpochRef.current;
         try {
           const turnoUuid = await resolveTurnoUuid(turnoId);
           if (!turnoUuid) return;
@@ -4656,8 +4680,13 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             .select('*')
             .eq('turno_id', turnoUuid)
             .eq('fecha', fecha);
+
+          // Si hubo una promoción o baja local mientras la consulta viajaba, no pisar con datos viejos
+          if (waitlistMutationEpochRef.current !== epochInicio) return;
+
           if (!wlErr && remoteWl) {
             const prevWl = latestStateRef.current.waitlistReservas;
+            const prevSlotEntries = prevWl.filter(w => w.turno_id === turnoId && w.fecha === fecha);
             const otherSlots = prevWl.filter(w => !(w.turno_id === turnoId && w.fecha === fecha));
             const mappedRemote: WaitlistReserva[] = remoteWl.map(rw => ({
               id: rw.id,
@@ -4666,14 +4695,27 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               fecha: typeof rw.fecha === 'string' ? rw.fecha.slice(0, 10) : rw.fecha,
               creado_at: rw.creado_at
             }));
-            const combinedAll = [...otherSlots, ...mappedRemote];
 
-            latestStateRef.current = {
-              ...latestStateRef.current,
-              waitlistReservas: combinedAll
-            };
-            setWaitlistReservas(combinedAll);
-            localStorage.setItem('gym_waitlist_reservas', JSON.stringify(combinedAll));
+            // Solo actualizar estado si efectivamente cambió algo para este turno/fecha
+            const sigPrev = prevSlotEntries
+              .map(w => `${w.cliente_id}:${w.creado_at}`)
+              .sort()
+              .join('|');
+            const sigRemote = mappedRemote
+              .map(w => `${w.cliente_id}:${w.creado_at}`)
+              .sort()
+              .join('|');
+
+            let combinedAll = prevWl;
+            if (sigPrev !== sigRemote) {
+              combinedAll = [...otherSlots, ...mappedRemote];
+              latestStateRef.current = {
+                ...latestStateRef.current,
+                waitlistReservas: combinedAll
+              };
+              setWaitlistReservas(combinedAll);
+              localStorage.setItem('gym_waitlist_reservas', JSON.stringify(combinedAll));
+            }
 
             // Promover con el estado más reciente en latestStateRef (evita closures viejos tras await)
             procesarPromocionLote([{ turnoId, fecha }], { currentWaitlist: combinedAll });
@@ -4688,13 +4730,19 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         turnoId: string,
         fecha: string
       ): Promise<{ success: boolean; message: string }> => {
-        const cliente = clientes.find(c => c.id === clienteId);
+        const snap = latestStateRef.current;
+        const cliente = snap.clientes.find(c => c.id === clienteId);
         if (!cliente) return { success: false, message: 'Cliente no encontrado.' };
 
-        const turno = turnos.find(t => t.id === turnoId || t.db_uuid === turnoId);
+        const turno = snap.turnos.find(t => t.id === turnoId || t.db_uuid === turnoId);
         const turnoLocalId = turno ? turno.id : turnoId;
 
-        // 1. Crear reserva individual manual garantizada (override directo del admin)
+        // Invalidar cualquier sincronizarEsperaTurno en vuelo para que no vuelva a meter al socio
+        waitlistMutationEpochRef.current += 1;
+
+        const esFijoDelTurno = Boolean(turno && (turno.asignados_ids || []).includes(clienteId));
+
+        // 1. Crear reserva individual manual garantizada (o restaurar su lugar fijo si estaba suspendido)
         const nuevaReserva: ReservaIndividual = {
           id: `res-manual-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
           turno_id: turnoLocalId,
@@ -4702,7 +4750,6 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           creado_at: new Date().toISOString()
         };
 
-        // Si ya tenía reserva en este turno y fecha, actualizar / no duplicar
         const yaTieneReserva = (cliente.reservas_individuales || []).some(
           r => r.turno_id === turnoLocalId && r.fecha === fecha
         );
@@ -4710,16 +4757,18 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const filtradasReservas = (cliente.reservas_individuales || []).filter(
           r => !(r.turno_id === turnoLocalId && r.fecha === fecha)
         );
-        const nuevasReservas = yaTieneReserva
-          ? cliente.reservas_individuales || []
-          : [...filtradasReservas, nuevaReserva];
+        const nuevasReservas = esFijoDelTurno
+          ? (cliente.reservas_individuales || [])
+          : yaTieneReserva
+            ? (cliente.reservas_individuales || [])
+            : [...filtradasReservas, nuevaReserva];
 
         // Limpiar suspensión de esta fecha si existía para que figure activo en la clase
         const nuevasSuspensiones = (cliente.clases_suspendidas || []).filter(
           s => !(s.turno_id === turnoLocalId && s.fecha === fecha)
         );
 
-        const updatedClientes = clientes.map(c => {
+        const updatedClientes = snap.clientes.map(c => {
           if (c.id === clienteId) {
             return {
               ...c,
@@ -4730,28 +4779,39 @@ export const GymProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           return c;
         });
 
-        // 2. Remover de waitlist local y en Supabase
-        const newWl = waitlistReservas.filter(
+        // 2. Remover de waitlist local y actualizar latestStateRef sincrónicamente
+        const newWl = snap.waitlistReservas.filter(
           w => !(w.cliente_id === clienteId && (w.turno_id === turnoLocalId || w.turno_id === turnoId) && w.fecha === fecha)
         );
+        latestStateRef.current = {
+          ...snap,
+          clientes: updatedClientes,
+          waitlistReservas: newWl
+        };
         setWaitlistReservas(newWl);
         localStorage.setItem('gym_waitlist_reservas', JSON.stringify(newWl));
-        persistirEsperaEnSupabase('baja', clienteId, turnoLocalId, fecha);
 
-        // 3. Persistir en clientes
-        setClientes(updatedClientes);
-        saveState(updatedClientes, planes, historialPrecios, turnos, pagos, recuperos, auditLogs);
+        // 3. Persistir estado local (saveState actualiza clientes + localStorage)
+        saveState(updatedClientes, planes, historialPrecios, snap.turnos, pagos, snap.recuperos, auditLogs);
 
+        // 4. Esperar a que Supabase confirme AMBOS cambios (reserva del cliente + baja en lista de espera)
         if (supabase) {
-          supabase.from('clientes').update({
-            reservas_individuales: nuevasReservas,
-            clases_suspendidas: nuevasSuspensiones
-          }).eq('id', clienteId).then(({ error }) => {
-            if (error) console.error('Error al persistir promoción manual en Supabase:', error);
-          });
+          const [updateCliRes] = await Promise.all([
+            supabase
+              .from('clientes')
+              .update({
+                reservas_individuales: nuevasReservas,
+                clases_suspendidas: nuevasSuspensiones
+              })
+              .eq('id', clienteId),
+            persistirEsperaEnSupabase('baja', clienteId, turnoLocalId, fecha)
+          ]);
+          if (updateCliRes.error) {
+            console.error('Error al persistir promoción manual en Supabase:', updateCliRes.error);
+          }
         }
 
-        // 4. Notificaciones y Auditoría
+        // 5. Notificaciones y Auditoría
         const horaClase = turno ? turno.hora : '00:00';
         const newNotif: AlertaNotificacion = {
           id: `notif-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`,
