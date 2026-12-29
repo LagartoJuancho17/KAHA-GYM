@@ -697,6 +697,39 @@ export const TurnosGrid: React.FC = () => {
                         const ratio = rtData.cupo > 0 ? (rtData.total / rtData.cupo) * 100 : 0;
 
                         if (statusFeriado.esFeriado && statusFeriado.cerrado) {
+                          if (statusFeriado.entradaLibre) {
+                            const isSelectedLibre = selectedRealtimeSlot?.id === idTurno && selectedRealtimeSlot?.date === fechaStr;
+                            const franjaTexto = statusFeriado.feriado ? textoEntradaLibre(statusFeriado.feriado) : 'Entrada libre, sin turnos';
+                            return (
+                              <td
+                                key={dia}
+                                onClick={() => {
+                                  setSelectedRealtimeSlot({ id: idTurno, date: fechaStr });
+                                  setRealtimeError(null);
+                                  setRealtimeSuccess(null);
+                                }}
+                                className={`p-2 border-r border-zinc-200 bg-amber-50/70 hover:bg-amber-100/80 text-amber-900 text-center cursor-pointer transition-all select-none ${
+                                  isSelectedLibre ? 'ring-2 ring-black relative z-10 shadow-md' : ''
+                                }`}
+                                title={`${statusFeriado.feriado?.nombre}: ${franjaTexto}. Clic para ver detalle o anotados previos.`}
+                              >
+                                <div className="flex flex-col items-center justify-center py-1.5 gap-0.5">
+                                  <span className="text-[9px] font-extrabold text-amber-900 uppercase tracking-wider">🚪 Entrada libre</span>
+                                  <span className="text-[8px] text-amber-700 font-semibold truncate max-w-[95px]">
+                                    {statusFeriado.feriado?.hora_desde && statusFeriado.feriado?.hora_hasta
+                                      ? `${statusFeriado.feriado.hora_desde} a ${statusFeriado.feriado.hora_hasta} hs`
+                                      : 'Sin reserva'}
+                                  </span>
+                                  {rtData.variables.length > 0 && (
+                                    <span className="text-[7.5px] px-1.5 py-0.2 bg-violet-100 text-violet-800 rounded-sm font-bold mt-0.5">
+                                      Anotados previos: {rtData.variables.length}
+                                    </span>
+                                  )}
+                                </div>
+                              </td>
+                            );
+                          }
+
                           return (
                             <td 
                               key={dia} 

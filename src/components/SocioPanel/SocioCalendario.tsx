@@ -502,8 +502,12 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                                   )}
                                 </div>
                                 {statusFeriado.cerrado ? (
-                                  <p className="text-[9.5px] text-rose-700 font-semibold mt-0.5 sm:mt-1 leading-tight">
-                                    No se dicta por feriado
+                                  <p className={`text-[9.5px] font-semibold mt-0.5 sm:mt-1 leading-tight ${
+                                    statusFeriado.entradaLibre ? 'text-amber-800' : 'text-rose-700'
+                                  }`}>
+                                    {statusFeriado.entradaLibre
+                                      ? `Entrada libre (${statusFeriado.feriado?.hora_desde || '08:00'} a ${statusFeriado.feriado?.hora_hasta || '11:00'} hs)`
+                                      : 'No se dicta por feriado'}
                                   </p>
                                 ) : (
                                   <p className="text-[9.5px] text-slate-600 font-mono font-semibold mt-0.5 sm:mt-1 leading-tight">
@@ -561,10 +565,14 @@ export const SocioCalendario: React.FC<SocioCalendarioProps> = ({
                                 if (statusFeriado.cerrado) {
                                   return (
                                     <span 
-                                      className="block w-full py-1.5 px-2 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-[9px] sm:text-[10px] font-bold text-center"
+                                      className={`block w-full py-1.5 px-2 rounded-lg border text-[9px] sm:text-[10px] font-bold text-center ${
+                                        statusFeriado.entradaLibre
+                                          ? 'bg-amber-50 text-amber-900 border-amber-300'
+                                          : 'bg-rose-50 text-rose-700 border-rose-200'
+                                      }`}
                                       title={statusFeriado.motivo || 'Cerrado por feriado'}
                                     >
-                                      {statusFeriado.entradaLibre ? 'Sin turnos · Entrada libre' : statusFeriado.feriado?.cerrado ? 'Cerrado por Feriado' : 'No Abre en Feriado'}
+                                      {statusFeriado.entradaLibre ? '🚪 Sin reserva · Entrada libre' : statusFeriado.feriado?.cerrado ? 'Cerrado por Feriado' : 'No Abre en Feriado'}
                                     </span>
                                   );
                                 }
